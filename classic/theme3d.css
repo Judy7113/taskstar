@@ -1,0 +1,704 @@
+/* ============================================================
+   Task Island — 3D 版介面主題（覆蓋 style.css）
+   風格：夢幻天空 × 霧面玻璃 × 黏土質感按鈕
+   ============================================================ */
+:root {
+  --ink: #1f2440;
+  --ink-2: #3b4166;
+  --muted: #7a809c;
+  --line: rgba(90, 100, 150, 0.12);
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-strong: rgba(255, 255, 255, 0.82);
+  --glass-edge: rgba(255, 255, 255, 0.9);
+  --gold-1: #ffe27a;
+  --gold-2: #ffb547;
+  --gold-3: #f08a24;
+  --sky-1: #7fd0ff;
+  --sky-2: #3f9cf0;
+  --pink-1: #ffb3d1;
+  --pink-2: #ff7fae;
+  --mint: #7fe0b5;
+  --lilac: #b9a2ff;
+  --radius-xl: 30px;
+  --radius-lg: 22px;
+  --radius-md: 16px;
+  --shadow-soft: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 18px 40px -12px rgba(52, 70, 140, 0.25), 0 4px 12px -4px rgba(52, 70, 140, 0.12);
+  --shadow-float: 0 30px 60px -20px rgba(40, 60, 130, 0.35), 0 10px 24px -10px rgba(40, 60, 130, 0.2);
+  --font: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Baloo 2", "Noto Sans TC", system-ui, sans-serif;
+}
+
+/* ---------- 背景：會流動的天空 ---------- */
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background: linear-gradient(180deg, #bfe6ff 0%, #dff1ff 38%, #fff3e6 78%, #ffe6ef 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.55;
+  pointer-events: none;
+  animation: auroraDrift 26s ease-in-out infinite alternate;
+}
+body::before { top: -30vmax; left: -20vmax; background: radial-gradient(circle, #9ad8ff, transparent 65%); }
+body::after { bottom: -35vmax; right: -25vmax; background: radial-gradient(circle, #ffc9de, transparent 65%); animation-delay: -12s; }
+@keyframes auroraDrift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(8vmax, 6vmax, 0) scale(1.12); }
+}
+
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0.01em; color: var(--ink); }
+h2 { font-weight: 800; }
+
+/* ---------- 外框 ---------- */
+.app-shell { padding: 28px 22px 40px; }
+.phone-frame {
+  width: min(1240px, 100%);
+  border-radius: 38px;
+  padding: 22px 24px 40px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.32));
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--shadow-float), 0 1px 0 #fff inset;
+  backdrop-filter: blur(24px) saturate(1.3);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+}
+
+/* ---------- 頂部列 ---------- */
+.topbar { margin-bottom: 16px; }
+.topbar h1 {
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 800;
+  background: linear-gradient(90deg, #2b5fd9, #7b5cf0 45%, #ff6fa5);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.date-pill {
+  margin: 0 auto 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--ink-2);
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 6px 14px -6px rgba(52, 70, 140, 0.25);
+}
+.icon-btn,
+.avatar-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(180deg, #ffffff, #eef4ff);
+  box-shadow: 0 1px 0 #fff inset, 0 -3px 0 rgba(120, 140, 200, 0.18) inset, 0 10px 20px -8px rgba(52, 70, 140, 0.35);
+  transition: transform 0.2s ease;
+}
+.icon-btn:hover, .avatar-btn:hover { transform: translateY(-2px); }
+.avatar-btn {
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 20px;
+  background: linear-gradient(160deg, #ffa8c9, #ff6f9f);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 -4px 0 rgba(200, 60, 110, 0.35) inset, 0 10px 20px -8px rgba(255, 90, 140, 0.6);
+}
+
+/* ---------- 分頁籤：浮動玻璃膠囊 ---------- */
+.mode-tabs {
+  display: flex;
+  width: 100%;
+  gap: 4px;
+  padding: 6px;
+  margin-bottom: 20px;
+  border-radius: 22px;
+  border: 1px solid var(--glass-edge);
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 1px 0 #fff inset, 0 12px 28px -14px rgba(52, 70, 140, 0.35);
+  backdrop-filter: blur(16px);
+  scrollbar-width: none;
+}
+.mode-tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: 1 0 auto;
+  min-width: 76px;
+  border-radius: 16px;
+  padding: 11px 14px;
+  font-weight: 700;
+  color: var(--muted);
+  transition: color 0.2s ease, background 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+}
+.tab:hover { color: var(--ink); background: rgba(255, 255, 255, 0.6); }
+.tab.active {
+  color: #fff;
+  background: linear-gradient(180deg, #6cbcff, #3f86f0);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) inset, 0 -3px 0 rgba(30, 70, 170, 0.35) inset, 0 10px 18px -8px rgba(50, 110, 230, 0.7);
+  transform: translateY(-1px);
+}
+
+/* ---------- 面板：霧面玻璃 ---------- */
+.panel {
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.58));
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(20px) saturate(1.2);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #4b7cf0;
+}
+.eyebrow::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffd56b, #ff8fb6);
+  box-shadow: 0 0 0 3px rgba(255, 200, 120, 0.25);
+}
+.muted { color: var(--muted); }
+
+/* ---------- 按鈕：黏土 3D ---------- */
+.primary-action,
+.soft-action,
+.auth-submit,
+.welcome-enter,
+.sheet-btn {
+  position: relative;
+  border-radius: 18px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  transition: transform 0.18s cubic-bezier(.3, 1.6, .6, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+.primary-action,
+.auth-submit,
+.welcome-enter {
+  color: #5a3304;
+  background: linear-gradient(180deg, var(--gold-1) 0%, var(--gold-2) 100%);
+  border: 0;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 -4px 0 rgba(200, 110, 10, 0.35) inset,
+    0 12px 22px -8px rgba(240, 140, 30, 0.6);
+}
+.soft-action,
+.sheet-btn.ghost {
+  color: var(--ink-2);
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(180deg, #ffffff, #eef3ff);
+  box-shadow:
+    0 1px 0 #fff inset,
+    0 -3px 0 rgba(120, 140, 200, 0.16) inset,
+    0 8px 18px -10px rgba(52, 70, 140, 0.45);
+}
+.primary-action:hover, .soft-action:hover, .auth-submit:hover, .welcome-enter:hover { transform: translateY(-2px) scale(1.01); filter: saturate(1.08); }
+.primary-action:active, .soft-action:active, .auth-submit:active, .welcome-enter:active { transform: translateY(1px) scale(0.98); }
+.black-action {
+  color: #fff;
+  background: linear-gradient(180deg, #5a5f86, #2a2d48);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset, 0 -4px 0 rgba(0, 0, 0, 0.3) inset, 0 12px 22px -8px rgba(30, 30, 70, 0.6);
+}
+
+/* ---------- 資源膠囊 ---------- */
+.energy-pill {
+  font-family: var(--font-display);
+  font-weight: 800;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(180deg, #ffffff, #f1f5ff);
+  box-shadow: 0 1px 0 #fff inset, 0 6px 14px -8px rgba(52, 70, 140, 0.5);
+}
+.star-pill { background: linear-gradient(180deg, #fff6cf, #ffe08a); color: #7a4a00; }
+.black-pill { background: linear-gradient(180deg, #4b4f74, #26283f); color: #fff; border-color: rgba(255, 255, 255, 0.2); }
+
+/* ---------- 小島卡片 ---------- */
+.island-card { padding: 18px; overflow: hidden; }
+.island-topline h2 { font-size: 26px; }
+.level-row {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--glass-edge);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.progress-track {
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e3e9f7, #f4f7ff);
+  box-shadow: 0 2px 4px rgba(52, 70, 140, 0.18) inset;
+  overflow: hidden;
+}
+#level-progress {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7fe0b5, #6cbcff 50%, #b99cff);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 0 12px rgba(120, 180, 255, 0.6);
+  transition: width 0.8s cubic-bezier(.2, .9, .3, 1.2);
+}
+
+/* ---------- 任務列 ---------- */
+.task-item {
+  border-radius: 20px;
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(246, 249, 255, 0.82));
+  box-shadow: 0 1px 0 #fff inset, 0 10px 22px -14px rgba(52, 70, 140, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.task-item:hover { transform: translateY(-2px); box-shadow: 0 1px 0 #fff inset, 0 16px 28px -14px rgba(52, 70, 140, 0.5); }
+.task-check {
+  border-radius: 14px !important;
+  border: 0 !important;
+  color: #fff !important;
+  font-weight: 900;
+  background: linear-gradient(180deg, #8fe8c0, #3fc48a) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 -3px 0 rgba(20, 120, 70, 0.3) inset, 0 8px 14px -6px rgba(40, 170, 110, 0.6) !important;
+}
+.task-title { font-weight: 800; color: var(--ink); }
+.priority {
+  font-family: var(--font-display);
+  font-weight: 800;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff1f6, #ffd6e6);
+  color: #c23f74;
+}
+
+/* ---------- 首頁入口卡 ---------- */
+.buddy-hub {
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--glass-edge);
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 240, 200, 0.95), transparent 60%),
+    linear-gradient(180deg, #fff4dc, #ffe0b8);
+  box-shadow: 0 1px 0 #fff inset, 0 -5px 0 rgba(220, 150, 60, 0.18) inset, 0 22px 40px -18px rgba(230, 150, 60, 0.6);
+}
+.jar-summary.night {
+  background:
+    radial-gradient(circle at 50% 70%, rgba(255, 190, 120, 0.35), transparent 60%),
+    linear-gradient(180deg, #2c3570, #1d2250) !important;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.jar-summary.night h2, .jar-summary.night strong { color: #fff; }
+.jar-summary.night .eyebrow { color: #ffd56b; }
+.jar-summary.night .muted { color: #b8bfe8; }
+.add-task-hub .add-plus {
+  background: linear-gradient(180deg, #8fd0ff, #3f86f0) !important;
+  color: #fff !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 -4px 0 rgba(30, 70, 170, 0.35) inset, 0 12px 22px -8px rgba(50, 110, 230, 0.7) !important;
+}
+
+/* ---------- 側邊選單 / 底部面板 / Toast ---------- */
+.side-drawer {
+  border-radius: 0 32px 32px 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(240, 246, 255, 0.9));
+  backdrop-filter: blur(24px);
+  box-shadow: var(--shadow-float);
+}
+.drawer-item {
+  border-radius: 18px;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.drawer-item:hover { background: rgba(108, 188, 255, 0.14); transform: translateX(4px); }
+.sheet-panel {
+  border-radius: 32px 32px 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(244, 248, 255, 0.94));
+  backdrop-filter: blur(24px);
+}
+.toast {
+  border-radius: 999px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(43, 52, 100, 0.92), rgba(28, 33, 70, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(12px);
+}
+
+/* ---------- 登入頁 / 歡迎頁 ---------- */
+.auth-screen, .welcome-screen {
+  background: linear-gradient(180deg, #8fd0ff 0%, #c7eaff 45%, #fff1de 100%) !important;
+}
+.auth-card {
+  border-radius: 34px;
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.6));
+  box-shadow: var(--shadow-float), 0 1px 0 #fff inset;
+  backdrop-filter: blur(22px) saturate(1.3);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+}
+.auth-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  background: linear-gradient(90deg, #2b5fd9, #7b5cf0 50%, #ff6fa5);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.auth-field input {
+  border-radius: 16px;
+  border: 1px solid rgba(90, 110, 180, 0.18);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 4px rgba(52, 70, 140, 0.08) inset;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.auth-field input:focus {
+  outline: none;
+  border-color: #6cbcff;
+  box-shadow: 0 0 0 4px rgba(108, 188, 255, 0.25);
+}
+
+/* ============================================================
+   3D 畫布掛載（只有 Three.js 成功載入才生效）
+   ============================================================ */
+.view3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: pan-y;
+}
+
+/* 主小島 */
+html.three-ready .island-scene,
+html.three-ready .home-stack .island-scene.v2 {
+  min-height: 0;
+  height: clamp(380px, 44vw, 540px);
+  border-radius: 26px;
+  background: linear-gradient(180deg, #78c2f0, #eef9ff) !important;
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.7) inset, 0 20px 40px -20px rgba(40, 90, 160, 0.45);
+}
+html.three-ready .island-scene .island-svg,
+html.three-ready .island-scene .sky-layer { visibility: hidden; }
+html.three-ready .island-scene .island-svg { position: absolute; inset: 0; pointer-events: none; }
+html.three-ready .island-3d { z-index: 2; cursor: grab; }
+html.three-ready .island-3d:active { cursor: grabbing; }
+html.three-ready .island-scene .mini-buddy {
+  left: 16px !important;
+  top: 16px !important;
+  bottom: auto !important;
+  width: auto !important;
+  height: auto !important;
+  transform: none !important;
+  z-index: 5;
+  animation: none !important;
+}
+html.three-ready .mini-buddy::before,
+html.three-ready .mini-buddy::after,
+html.three-ready .mini-buddy svg { display: none !important; }
+html.three-ready .mini-buddy span {
+  position: static;
+  transform: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px 7px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 8px 18px -10px rgba(40, 60, 130, 0.6);
+  backdrop-filter: blur(10px);
+}
+html.three-ready .mini-buddy span::before { content: "🐻"; }
+html.three-ready .island-scene::after {
+  content: "拖曳可旋轉小島";
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  z-index: 5;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(20, 40, 90, 0.35);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+/* 登入背景小島 */
+html.three-ready #login-screen .auth-bg > span,
+html.three-ready #welcome-screen .auth-bg > span { display: none; }
+html.three-ready #login-screen .auth-bg { pointer-events: none; }
+html.three-ready #login-screen .auth-card { position: relative; z-index: 2; }
+@media (min-width: 900px) {
+  html.three-ready #login-screen { justify-items: end; padding-right: 8vw; }
+}
+
+/* 歡迎頁小島 */
+html.three-ready .welcome-island {
+  position: relative;
+  width: min(560px, 90vw);
+  height: min(380px, 52vh);
+  margin: 0 auto 6px;
+}
+html.three-ready .welcome-island > svg { display: none; }
+
+/* 圓圓 */
+html.three-ready .buddy-big {
+  position: relative;
+  width: min(340px, 80%);
+  height: 340px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  animation: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+html.three-ready .buddy-big > svg,
+html.three-ready .buddy-big::before,
+html.three-ready .buddy-big::after { display: none !important; }
+html.three-ready .buddy-stage .feed-star-fx,
+html.three-ready .buddy-stage .book-fx,
+html.three-ready .buddy-stage .heart-fx,
+html.three-ready .buddy-stage .umbrella-fx,
+html.three-ready .buddy-stage .hug-fx,
+html.three-ready .buddy-stage .sleep-fx { display: none !important; }
+html.three-ready .buddy-hub > svg { display: none; }
+html.three-ready .hub-3d {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 150px;
+  height: 150px;
+  margin: -6px auto -10px;
+}
+html.three-ready .focus-buddy-card > svg { display: none; }
+html.three-ready .focus-3d {
+  position: relative;
+  display: block;
+  width: 110px;
+  height: 120px;
+  grid-row: span 2;
+}
+
+/* 星星瓶 */
+html.three-ready .bottle .bottle-glass,
+html.three-ready .bottle::after,
+html.three-ready .bottle::before { display: none !important; }
+html.three-ready .bottle .bottle-canvas { opacity: 0; }
+html.three-ready .jar-3d {
+  position: absolute;
+  inset: -6% -24%;
+  z-index: 3;
+  pointer-events: none;
+}
+html.three-ready .big-bottle { height: 380px; }
+
+@media (max-width: 760px) {
+  .phone-frame { padding: 16px 14px 32px; border-radius: 28px; }
+  html.three-ready .island-scene { min-height: 360px; }
+  html.three-ready .buddy-big { height: 280px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after { animation: none; }
+}
+
+/* 星星瓶舞台：3D 畫面直接畫出攝影棚背景 */
+html.three-ready .big-jar-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  min-height: 440px;
+  background: #3a427a !important;
+}
+html.three-ready .big-jar-stage .big-bottle { visibility: hidden; }
+html.three-ready .jar-3d-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+html.three-ready .jar-3d-tile {
+  inset: -6% -24% -6% !important;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 24px -12px rgba(0, 0, 0, 0.6);
+}
+html.three-ready .bottle .sp { display: none !important; }
+
+/* ============================================================
+   版面精簡
+   ============================================================ */
+
+/* 導覽：桌機只留上方分頁；手機用底部導覽，上方只留底部沒有的頁 */
+.bottom-nav { display: none !important; }
+@media (max-width: 760px) {
+  .bottom-nav {
+    display: flex !important;
+    position: fixed !important;
+    left: 50% !important;
+    bottom: 12px !important;
+    width: calc(100% - 24px) !important;
+    transform: translateX(-50%) !important;
+    border-radius: 24px !important;
+    border: 1px solid var(--glass-edge) !important;
+    background: rgba(255, 255, 255, 0.86) !important;
+    backdrop-filter: blur(18px);
+    box-shadow: 0 14px 30px -12px rgba(40, 60, 130, 0.45) !important;
+  }
+  .phone-frame { padding-bottom: 110px; }
+  .mode-tabs .tab[data-view="home"],
+  .mode-tabs .tab[data-view="tasks"],
+  .mode-tabs .tab[data-view="addtask"],
+  .mode-tabs .tab[data-view="jar"],
+  .mode-tabs .tab[data-view="friends"],
+  .mode-tabs .tab[data-view="buddy"] { display: none; }
+  .mode-tabs { justify-content: center; }
+  .toast { bottom: 96px !important; }
+}
+
+/* 標題不換行 */
+.topbar h1 { white-space: nowrap; }
+@media (max-width: 520px) {
+  .topbar h1 { font-size: 24px; }
+  .topbar { gap: 10px; }
+}
+
+/* 提示訊息：寬度適中、正常換行 */
+.toast {
+  width: max-content !important;
+  max-width: min(440px, calc(100vw - 32px)) !important;
+  padding: 12px 20px !important;
+  border-radius: 18px !important;
+  line-height: 1.5;
+  text-align: center;
+  white-space: normal !important;
+  word-break: normal;
+}
+
+/* 小島：狀態與天氣併成左上角一組小標籤，旋轉提示幾秒後淡出 */
+html.three-ready .island-scene .island-weather {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(55% - 16px);
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--ink-2);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--glass-edge);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+html.three-ready .island-weather strong { font-weight: 800; color: var(--ink); white-space: nowrap; }
+html.three-ready .island-weather span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) { html.three-ready .island-weather span { display: none; } }
+.island-weather { display: none; }
+html.three-ready .island-weather { display: inline-flex; }
+html.three-ready .island-scene::after { animation: hintFade 6s ease forwards; }
+@keyframes hintFade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+.next-prop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 0 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.next-prop-row .next-prop { background: none !important; padding: 0 !important; border: 0 !important; }
+.next-prop-row .soft-action.tiny { padding: 8px 14px; font-size: 13px; flex: none; }
+
+/* 首頁入口卡：去掉多餘的裝飾層 */
+html.three-ready .buddy-hub .hub-glow,
+html.three-ready .buddy-hub .hub-deck { display: none !important; }
+.today-card .action-row { margin-top: 14px; }
+
+/* 圓圓聊天：對話泡泡放在熊熊上方，不再蓋住臉 */
+html.three-ready .companion-stage {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  padding-top: 16px;
+}
+html.three-ready .companion-stage .companion-bubble {
+  position: relative !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  order: -1;
+  margin: 0 16px;
+}
+html.three-ready .companion-stage .buddy-big { height: 320px; margin-top: -6px; }
+
+/* 星星瓶頁：統計改成整齊的三格 */
+.jar-stats-row {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  background: none !important;
+  padding: 0 !important;
+}
+.jar-stats-row div {
+  display: flex !important;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px !important;
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(150, 170, 255, 0.22);
+}
+.jar-stats-row span { font-size: 12px; }
+.jar-stats-row strong { font-family: var(--font-display); font-size: 22px; line-height: 1.1; }
+
+/* 首頁迷你星星瓶卡：標題不擠 */
+.jar-summary h2 { font-size: 20px; line-height: 1.3; }
+
+/* 首頁星星瓶小卡：瓶子與數字並排不重疊，窄螢幕改上下排 */
+html.three-ready .mini-jar-wrap {
+  display: flex !important;
+  align-items: center;
+  gap: 18px;
+}
+html.three-ready .mini-jar-wrap .mini-bottle { flex: none; margin: 8px 18px; }
+html.three-ready .jar-3d-tile { inset: -6% -18% !important; }
+@media (max-width: 560px) {
+  html.three-ready .mini-jar-wrap { flex-direction: column; gap: 10px; text-align: center; }
+  .jar-summary h2 { font-size: 17px; }
+  .today-card h2 { font-size: 20px; }
+  .today-card .section-heading { align-items: flex-start; }
+}
+
+/* 任務列：勾選 / 內容 / 優先度 固定三欄，不再掉行 */
+.task-item {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.task-item .priority { align-self: center; white-space: nowrap; }
+.today-card .action-row { display: flex; gap: 10px; flex-wrap: nowrap; }
+.today-card .action-row > button { flex: 1 1 0; white-space: nowrap; }
+@media (max-width: 420px) {
+  .today-card .action-row > button { font-size: 14px; padding: 12px 10px; }
+}

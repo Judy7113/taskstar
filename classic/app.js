@@ -1181,6 +1181,7 @@ function simulateNewDay() {
 }
 
 const jarInstances = {};
+window.__jarInstances = jarInstances;
 
 function getJar(id, opts) {
   if (jarInstances[id]) return jarInstances[id];

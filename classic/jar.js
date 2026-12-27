@@ -44,7 +44,14 @@
       this.neckEnd = this.h * 0.175;
       this.shoulderEnd = this.h * 0.30;
       this.floorY = this.h * 0.945;
-      this.bodies.forEach((b) => this.constrain(b));
+      // 隱藏時建立的星星沒有有效座標 → 重新從瓶口掉落
+      this.bodies.forEach((b) => {
+        if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) {
+          b.x = this.cx + (Math.random() - 0.5) * this.neckHalf; b.y = -b.r - Math.random() * 40; b.vx = 0; b.vy = 0.5;
+        }
+        this.constrain(b);
+      });
+      if (this.queue.length) { clearTimeout(this.spawnTimer); this.pumpQueue(); }
       this.wake();
     }
 
@@ -103,6 +110,7 @@
 
     pumpQueue() {
       if (!this.queue.length) return;
+      if (!this.w || !this.h) return; // 還沒有尺寸：保留佇列，等 resize 再掉
       const type = this.queue.shift();
       this.spawn(type);
       this.spawnTimer = setTimeout(() => this.pumpQueue(), 110);
@@ -263,6 +271,8 @@
       if (this.running) return;
       this.running = true;
       const loop = () => {
+        // 瓶子還沒有尺寸（所在分頁隱藏中）→ 先停，等 resize 再喚醒
+        if (!this.w || !this.h || this.floorY === undefined) { this.running = false; return; }
         this.step();
         this.render();
         if (this.isSettled()) {
