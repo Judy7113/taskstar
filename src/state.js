@@ -84,6 +84,7 @@ export function spendOne(need) {
 }
 /* 用星光買東西：一顆一顆花，找零留著 */
 export function pay(n) { if (wealth() < n) return false; let left = n; while (left > 0) { const r = spendOne(left); if (!r) break; left -= r.value; } save(); return true; }
+/* 一鍵付款：從小的開始湊，找零留在瓶子裡 */
 export const owns = (id) => S.own.includes(id);
 export function unlock(id, cost) { if (owns(id)) return true; if (!pay(cost)) return false; S.own.push(id); save(); return true; }
 export const buyLand = (slot, kind) => { const c = LAND_COST[S.lands.length]; if (!pay(c)) return null; const l = { slot, kind }; S.lands.push(l); save(); return addLand(l, 0); };

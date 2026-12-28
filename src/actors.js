@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { S, sdfMesh } from './sdf.js';
 import { starGeo } from './shapes.js';
 import { dresser } from './outfit.js';
+import { Skirt } from './skirt.js';
 import { clothState, clothStep, softMat, soft } from './cloth.js';
 import { damp, TAU, clamp, GLSL_NOISE, lerp, U } from './util.js';
 
@@ -36,22 +37,25 @@ const add = (parent, geo, mat, p, r, s) => { const m = new THREE.Mesh(geo, mat);
 const J = (parent, x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); parent.add(o); return o; };
 const sph = new THREE.SphereGeometry(1, 24, 18);
 const NOSE = new THREE.MeshPhysicalMaterial({ color: '#4a2c26', roughness: 0.28, clearcoat: 0.8 }), WHITE = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-const LINE = std('#7a4a3c', 0.7), LIP = std('#bf6a5c', 0.85), MOUTH = std('#a84a55', 0.7), TONGUE = std('#ff9a9a', 0.7);
+const BROW = std('#8f5e48', 0.9), LINE = std('#7a4a3c', 0.7), LIP = std('#bf6a5c', 0.85), MOUTH = std('#a84a55', 0.7), TONGUE = std('#ff9a9a', 0.7);
 /* 眼睛：上深下淺的暖棕色，亮點固定在左上，看起來水水的 */
 const EYE = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 });
 const eyeG = (() => { const g = new THREE.SphereGeometry(1, 28, 20), P = g.attributes.position, c = [], a = col('#24130f'), b = col('#8a4f34'), k = new THREE.Color(); for (let i = 0; i < P.count; i++) { k.copy(a).lerp(b, clamp((-P.getY(i) - 0.15) * 1.1) ** 1.3); c.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; })();
 /* 從正前方往臉上投影，找出那一點的表面深度；五官和腮紅都貼著臉長 */
 const zAt = (f, x, y) => { let z = 1.4; for (let i = 0; i < 90 && z > -0.5; i++) { const d = f([x, y, z]); if (d < 0.0015) break; z -= Math.max(0.0015, d * 0.7); } return z; };
 const wrap = (g, f, x, y, off) => { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const X = P.getX(i) + x, Y = P.getY(i) + y; P.setXYZ(i, X, Y, zAt(f, X, Y) + off); } g.computeVertexNormals(); return g; };
-let blushT; const blushM = (c, o) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, roughness: 1, depthWrite: false, map: (blushT ||= (() => { const q = document.createElement('canvas'); q.width = q.height = 64; const x = q.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(q); })()) });
+let blushT; const blushM = (c, o) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, roughness: 1, depthWrite: false, emissive: c, emissiveIntensity: 0.22, map: (blushT ||= (() => { const q = document.createElement('canvas'); q.width = q.height = 64; const x = q.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(q); })()) });
 const arc = (w, h, q) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-1, -0.6, 0, 0.6, 1].map((t) => new THREE.Vector3(t * w, -h * (1 - t * t), -w * 0.35 * t * t))), 18, q, 6);
 
+/* 主角的眼睛：又圓又亮的大眼睛，上深下淺，兩顆亮點加一點星光 */
+let bigT; const bigEye = () => (bigT ||= (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 320; const g = c.getContext('2d'), E = (x, y, a, b, f, r = 0) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, a, b, r, 0, TAU); g.fill(); }; const q = g.createLinearGradient(0, 50, 0, 300); q.addColorStop(0, '#2c1613'); q.addColorStop(0.42, '#5f3224'); q.addColorStop(0.74, '#b26a3f'); q.addColorStop(1, '#f0b878'); E(128, 166, 104, 130, '#2b1614'); E(128, 176, 93, 117, q); E(128, 166, 44, 60, '#22100f'); const u = g.createRadialGradient(128, 268, 4, 128, 258, 80); u.addColorStop(0, 'rgba(255,230,180,.95)'); u.addColorStop(1, 'rgba(255,205,145,0)'); g.save(); g.beginPath(); g.ellipse(128, 176, 91, 115, 0, 0, TAU); g.clip(); g.fillStyle = u; g.fillRect(0, 170, 256, 150); g.restore(); E(92, 108, 35, 43, '#fff', -0.2); E(170, 226, 18, 22, 'rgba(255,255,255,.96)'); E(158, 92, 10, 12, 'rgba(255,255,255,.8)'); E(100, 250, 8, 9, 'rgba(255,255,255,.7)'); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })());
+let bigM; const bigMat = () => (bigM ||= new THREE.MeshStandardMaterial({ map: bigEye(), transparent: true, roughness: 0.22, depthWrite: false, emissive: '#ffffff', emissiveMap: bigEye(), emissiveIntensity: 0.3 }));
 /* f 是頭的形狀；r 是眼睛大小；m 是嘴巴大小 */
-function face(head, f, { x, y, r, tall = 1.32, my, m, bx, by, bs, off = 0, blush = '#ff8f8a', bo = 0.62 }) {
+function face(head, f, { x, y, r, tall = 1.32, my, m, bx, by, bs, off = 0, blush = '#ff8f8a', bo = 0.62, big = 0 }) {
   const eyes = [], closed = [], no = (o) => { o.castShadow = false; return o; };
   for (const s of [1, -1]) {
     const z = zAt(f, x * s, y) + off, nx = (zAt(f, x * s + 0.02, y) - zAt(f, x * s - 0.02, y)) / 0.04, e = J(head, x * s, y, z - r * 0.12); e.rotation.y = -Math.atan(nx) * 0.75; const q = J(e, 0, 0, 0);
-    no(add(q, eyeG, EYE, null, null, [r, r * tall, r * 0.42])); no(add(q, sph, WHITE, [-r * 0.28, r * tall * 0.4, r * 0.36], null, [r * 0.3, r * 0.34, r * 0.1])); no(add(q, sph, WHITE, [r * 0.32, -r * tall * 0.38, r * 0.35], null, [r * 0.14, r * 0.14, r * 0.07])); q.userData.brow = J(e, 0, r * tall * 1.62, 0); no(add(q.userData.brow, new THREE.CapsuleGeometry(r * 0.09, r * 0.62, 4, 8), LINE, null, [0, 0, Math.PI / 2 + s * 0.12])); eyes.push(q);
+    if (big) { const G = wrap(new THREE.PlaneGeometry(big * 2, big * 2.5, 14, 16), f, x * s, y, off + 0.005).translate(-x * s, -y, -(z - r * 0.12)); const m = no(new THREE.Mesh(G, bigMat())); e.rotation.y = 0; m.renderOrder = 2; q.add(m); } else no(add(q, eyeG, EYE, null, null, [r, r * tall, r * 0.42])); if (!big) no(add(q, sph, WHITE, [-r * 0.28, r * tall * 0.4, r * 0.36], null, [r * 0.3, r * 0.34, r * 0.1])); if (!big) no(add(q, sph, WHITE, [r * 0.32, -r * tall * 0.38, r * 0.35], null, [r * 0.14, r * 0.14, r * 0.07])); q.userData.brow = J(e, 0, r * tall * 1.62, big ? -0.006 : 0); if (big) no(add(q.userData.brow, arc(r * 0.66, r * -0.24, r * 0.085), BROW, [s * r * 0.12, r * 0.42, 0.004], [0, s * 0.3, -s * 0.05])); else no(add(q.userData.brow, new THREE.CapsuleGeometry(r * 0.09, r * 0.62, 4, 8), LINE, null, [0, 0, Math.PI / 2 + s * 0.12])); eyes.push(q);
     const c = no(add(e, arc(r * 0.95, r * 0.55, r * 0.13), LINE, [0, r * 0.1, r * 0.3])); c.visible = false; closed.push(c);
     const k = new THREE.Mesh(wrap(new THREE.PlaneGeometry(bs * 2.3, bs * 1.7, 12, 10), f, bx * s, by, off + 0.004), blushM(blush, bo)); k.renderOrder = 1; head.add(k);
   }
@@ -104,9 +108,20 @@ const POSES = {
   happy: (t) => ({ eye: 0.03, hz: sin(t * 5) * 0.12, hx: 0.1, tail: sin(t * 14) * 0.6, sq: 1 + sin(t * 8) * 0.015 }),
   lean: (t) => ({ lean: 0.22, hx: 0.05, eye: 0.03, hz: sin(t * 3) * 0.07, lx: 0.2, rx: 0.2, tail: sin(t * 10) * 0.4 }),
   hold: (t) => ({ lx: -1.45, rx: -1.45, lz: 0.12, rz: 0.12, lean: -0.1, open: 0.8, y: Math.abs(sin(t * 7)) * 0.07, Lx: sin(t * 7) * 0.4, Rx: -sin(t * 7) * 0.4 }),
+  hang: (t) => ({ lz: 2.62, rz: 2.62, hx: -0.16, open: 0.5, lean: 0.12, Lx: 0.35 + sin(t * 2.3) * 0.3, Rx: 0.35 - sin(t * 2.3) * 0.3, tail: sin(t * 3) * 0.3 }),
+  sticks: (t) => ({ lx: -2.25 + sin(t * 5.4) * 0.06, rx: -2.25 - sin(t * 5.4) * 0.06, lz: 0.12, rz: 0.12, lean: 0.02, hx: 0.06 }),
+  hitL: () => ({ lx: -0.95, rx: -2.4, lz: -0.05, rz: 0.12, lean: 0.16, hx: 0.12, open: 0.5 }),
+  hitR: () => ({ lx: -2.4, rx: -0.95, lz: 0.12, rz: -0.05, lean: 0.16, hx: 0.12, open: 0.5 }),
   liftup: (t) => ({ lz: 2.85, rz: 2.85, hx: -0.4, sq: 1 + sin(t * 3.2) * 0.04, open: 0.6 }),
   look: (t) => ({ lean: 0.2, lx: -1.5, rx: -1.5, lz: -0.2, rz: -0.2, eye: 0.6 }),
 };
+
+/* 划船：k 從 -1（往前伸）到 1（拉到底），由 title.js 帶著走 */
+export const ROW = { k: 0, d: 0 };
+POSES.row = () => ({ ...POSES.sit(0), lx: -1.3 - ROW.k * 0.42, rx: -1.3 - ROW.k * 0.42, lz: 0.02 - ROW.k * 0.12, rz: 0.02 - ROW.k * 0.12, lean: 0.12 - ROW.k * 0.3, hx: -0.06 + ROW.k * 0.12, open: ROW.d > 0.5 ? 0.45 : 0, brow: ROW.d * 0.12 });
+POSES.bow1 = (t) => ({ ...POSES.sit(t), rx: -1.9, rz: 0.05, lx: 0.2, lz: 0.4, hx: -0.12, open: 0.7, lean: 0.12 });
+POSES.perch = (t) => ({ y: -0.3, Lx: -0.78 + sin(t * 1.9) * 0.2, Rx: -0.78 - sin(t * 1.9) * 0.2, Lz: 0.06, Rz: 0.06, lx: 0.22, rx: 0.22, lz: 0.34, rz: 0.34, hy: sin(t * 0.42) * 0.6, hx: -0.06, hz: sin(t * 0.7) * 0.05, sq: 1 + sin(t * 1.7) * 0.01 });
+POSES.sip = (t) => { const u = clamp(sin(t * 1.3) * 2); return { ...POSES.sit(t), lx: -1.0 - u * 0.75, rx: -1.0 - u * 0.75, lz: -0.3, rz: -0.3, hx: 0.12 - u * 0.2, eye: u > 0.5 ? 0.03 : 1 }; };
 
 export class Actor {
   constructor() {
@@ -116,24 +131,25 @@ export class Actor {
   lookAt(v) { if (!v) { this.lookT.x = this.lookT.y = 0; return; } const d = v.clone().sub(this.group.position); const yaw = Math.atan2(d.x, d.z) - this.group.rotation.y; const y = Math.atan2(sin(yaw), cos(yaw)); if (Math.abs(y) > 1.9) { this.lookT.x = this.lookT.y = 0; return; } this.lookT.y = clamp(y, -0.95, 0.95); this.lookT.x = clamp(-(d.y - 0.2) / Math.max(1, Math.hypot(d.x, d.z)) * 0.6, -0.5, 0.4); }
   update(dt) {
     this.t += dt; if (this.t > this.until) { this.pose = this.then; this.t0 = this.t; this.until = Infinity; }
-    const tgt = { ...KEYS, ...(POSES[this.pose] || POSES.idle)(this.pose === 'throw' ? this.t - this.t0 : this.t) }, sp = this.speed;
+    const tgt = { ...KEYS, ...(POSES[this.pose] || POSES.idle)(this.pose === 'throw' ? this.t - this.t0 : this.t) }, sp = this.speed; if (this.spring) { if (tgt.y < -0.25) tgt.y += 0.05; if (this.pose === 'idle') Object.assign(tgt, { hz: 0.05 + sin(this.t * 0.6) * 0.045, hy: sin(this.t * 0.37) * 0.12, by: sin(this.t * 0.45) * 0.04, lz: 0.1 + sin(this.t * 1.6) * 0.025, rz: 0.1 + sin(this.t * 1.6 + 0.5) * 0.025, lx: 0.04, rx: -0.03, Lx: 0.02, Rx: -0.02 }); }
     if (sp > 0.25 && this.pose === 'idle' || this.ride && sp > 0.25) {
       const run = clamp((sp - 2.6) / 3); this.phase += dt * (5.2 + sp * 1.55) / this.stride; const s = sin(this.phase), a = 0.45 + run * 0.5, w = clamp(sp / 1.5);
       Object.assign(tgt, { Lx: s * a * w, Rx: -s * a * w, y: (Math.abs(cos(this.phase)) * (0.05 + run * 0.09)) * w * this.big, lean: (0.05 + run * 0.17) * w, roll: s * 0.045 * w, by: s * 0.09 * w, hz: -s * 0.04, hx: -run * 0.1, sq: 1 + cos(this.phase * 2) * 0.025, tail: s * 0.35 });
-      if (!this.ride) Object.assign(tgt, { lx: -s * a * 0.95 * w - run * 0.3, rx: s * a * 0.95 * w - run * 0.3, lz: 0.18 + run * 0.2, rz: 0.18 + run * 0.2 });
+      if (!this.ride) Object.assign(tgt, { lx: -s * a * 0.95 * w - run * 0.3, rx: s * a * 0.95 * w - run * 0.3, lz: 0.18 + run * 0.2 + (this.spring ? Math.max(0, s) * 0.1 : 0), rz: 0.18 + run * 0.2 + (this.spring ? Math.max(0, -s) * 0.1 : 0) }); if (this.spring) { Object.assign(tgt, { by: s * 0.13 * w, hy: -s * 0.09 * w, hz: s * 0.03 * w, roll: s * 0.04 * w, Lx: tgt.Lx * 0.82, Rx: tgt.Rx * 0.82, y: tgt.y * 0.75 }); if (!this.ride) { tgt.lx *= 0.78; tgt.rx *= 0.78; } }
     }
-    if (this.air) Object.assign(tgt, { lz: 1.5, rz: 1.5, lx: -0.2, rx: -0.2, Lx: -0.5, Rx: 0.35, sq: 1.05, open: 0.6, y: 0 });
+    if (this.air && this.spring) { const f = clamp(-(this.vy || 0) / 6); Object.assign(tgt, { lz: 0.42 + f * 0.75, rz: 0.42 + f * 0.75, lx: -0.35 + f * 0.25, rx: 0.3 - f * 0.45, Lx: -0.75 + f * 0.5, Rx: 0.4 - f * 0.3, sq: 1.03, hx: -0.12 + f * 0.24, lean: 0.06, open: 0.5, y: 0 }); }
+    else if (this.air) Object.assign(tgt, { lz: 1.5, rz: 1.5, lx: -0.2, rx: -0.2, Lx: -0.5, Rx: 0.35, sq: 1.05, open: 0.6, y: 0 });
     if (this.swim) { const q = this.t * (sp > 0.3 ? 7 : 3); Object.assign(tgt, { lean: sp > 0.3 ? 0.75 : 0.1, lx: -1.5 + sin(q) * 0.9, rx: -1.5 - sin(q) * 0.9, Lx: sin(q * 1.6) * 0.5, Rx: -sin(q * 1.6) * 0.5, hx: sp > 0.3 ? -0.55 : 0, y: sin(this.t * 2.4) * 0.03 }); }
     if (this.dive) { const go = sp > 0.5, q = this.t * (go ? 3.6 : 1.7), c = 0.5 - 0.5 * cos(q), k = sin(this.t * (go ? 8 : 2.6)); Object.assign(tgt, go ? { lean: 0, lx: -2.85 + c * 1.9, rx: -2.85 + c * 1.9, lz: 0.12 + sin(c * Math.PI) * 0.95, rz: 0.12 + sin(c * Math.PI) * 0.95, Lx: k * 0.42, Rx: -k * 0.42, hx: -0.62, y: 0, roll: 0 } : { lean: 0.05, lx: -0.55 + sin(q) * 0.2, rx: -0.55 - sin(q) * 0.2, lz: 0.95 + cos(q) * 0.22, rz: 0.95 + cos(q) * 0.22, Lx: k * 0.24 - 0.12, Rx: -k * 0.24 - 0.12, hx: 0, y: 0, roll: 0 }); }
     this.blink -= dt; if (this.blink < 0) this.blink = 2 + Math.random() * 3.5; if (this.blink < 0.12) tgt.eye = Math.min(tgt.eye, 0.05);
     this.gaze.x = damp(this.gaze.x, this.lookT.x, 6, dt); this.gaze.y = damp(this.gaze.y, this.lookT.y, 6, dt);
-    const p = this.p, moving = sp > 0.25; for (const k in tgt) p[k] = damp(p[k], tgt[k], k === 'eye' ? 38 : moving && this.pose === 'idle' ? 22 : 13, dt);
+    const p = this.p, moving = sp > 0.25; if (this.spring) { const q = this.spring; if (this.air !== this.air0) { if (this.air0) q.sq = (q.sq || 0) - 3.4; else q.sq = (q.sq || 0) + 2.2; this.air0 = this.air; } const n = Math.ceil(dt / 0.012), h = dt / n; for (const k in tgt) { const leg = moving && (k[0] === 'L' || k[0] === 'R' || k === 'y'), K = k === 'eye' ? 1500 : leg ? 900 : k === 'sq' ? 260 : k[0] === 'h' ? 120 : 190, C = k === 'eye' ? 76 : leg ? 56 : k === 'sq' ? 13 : k[0] === 'h' ? 15 : 20; let u = q[k] || 0; for (let i = 0; i < n; i++) { u += ((tgt[k] - p[k]) * K - u * C) * h; p[k] += u * h; } q[k] = u; } p.sq = clamp(p.sq, 0.72, 1.3); p.eye = Math.max(0, p.eye); p.open = Math.max(0, p.open); } else for (const k in tgt) p[k] = damp(p[k], tgt[k], k === 'eye' ? 38 : moving && this.pose === 'idle' ? 22 : 13, dt);
     this.apply(p); clothStep(this.C, this, dt);
   }
   apply(p) {
     const j = this.j; this.root.position.y = p.y * this.big; this.root.rotation.set(0, 0, p.roll); j.body.rotation.set(p.lean + p.bx, p.by, p.bz); const q = p.sq; j.body.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q));
     j.head.rotation.set(p.hx + this.gaze.x, p.hy + this.gaze.y, p.hz); j.aL.rotation.set(p.lx, 0, p.lz); j.aR.rotation.set(p.rx, 0, -p.rz); j.lL.rotation.set(p.Lx, 0, p.Lz); j.lR.rotation.set(p.Rx, 0, -p.Rz);
-    if (j.tail) j.tail.rotation.y = p.tail; const f = this.f; for (const [i, e] of f.eyes.entries()) { const shut = p.eye < 0.22; e.visible = !shut; f.closed[i].visible = shut; e.scale.y = Math.max(0.2, p.eye); e.userData.brow.rotation.z = (i ? 1 : -1) * p.brow * -1; }
+    if (j.tail) j.tail.rotation.y = p.tail; const f = this.f; for (const [i, e] of f.eyes.entries()) { const shut = p.eye < (this.spring ? 0.55 : 0.22); e.visible = !shut; f.closed[i].visible = shut; e.scale.y = this.spring ? 0.85 + 0.15 * Math.min(1, p.eye) : Math.max(0.2, p.eye); e.userData.brow.rotation.z = (i ? 1 : -1) * p.brow * -1; }
     const say = p.open > 0.18; f.open.visible = say; f.smile.visible = !say; if (say) f.open.scale.setY(f.m * (0.35 + 0.6 * Math.min(1, p.open))); if (this.bob) { this.bob.rotation.x = -this.root.position.y * 0.9 + p.lean * -1.2 + sin(this.t * 2.1) * 0.12; this.bob.rotation.z = sin(this.t * 1.7) * 0.16 - p.roll * 3; }
     if (this.wings) for (const w of this.wings) w.rotation.y = w.userData.s * (0.35 + sin(this.t * (this.air ? 22 : 4 + this.speed * 2)) * (this.air ? 0.5 : 0.16)); if (this.ball) { this.ball.rotation.z = sin(this.t * 1.3) * 0.12 - p.roll; this.ball.rotation.x = -0.1 - this.speed * 0.09 + sin(this.t * 0.9) * 0.06; }
     if (this.cloth) { this.cloth.rotation.x = 0.12 + Math.min(1.15, this.speed * 0.2) + sin(this.t * 6) * 0.07 * (1 + this.speed * 0.3); this.cloth.rotation.z = sin(this.t * 3.1) * 0.1; }
@@ -204,17 +220,17 @@ function wild(kind, j, B, Cc, I, headF) {
 export const COATS = ['#f7b733', '#ef6f5e', '#4d8fe0', '#4bab7d', '#a07be0', '#f2f0e6'];
 let headG, noseM;
 export function makePlayer(look) {
-  const A = new Actor(), j = A.j = {}; A.skinM = std('#ffdfc8', 0.62, { emissive: '#ff9d7a', emissiveIntensity: 0.07 }); A.coat = new THREE.MeshPhysicalMaterial({ roughness: 0.72, sheen: 0.7, sheenRoughness: 0.5, vertexColors: true, side: THREE.DoubleSide }); A.starMat = new THREE.MeshStandardMaterial({ color: '#ffd95e', emissive: '#ffb52e', emissiveIntensity: 1.1, roughness: 0.35 });
-  j.body = J(A.root, 0, 0.26, 0); j.head = J(j.body, 0, 0.5, 0.01); add(j.body, sph, A.skinM, [0, 0.46, 0], null, [0.09, 0.09, 0.085]);
-  const HF = S.join(0.09, S.egg(0, 0.25, 0.01, 0.302, 0.284, 0.288), S.mirror(S.egg(0.135, 0.135, 0.085, 0.165, 0.125, 0.18))); add(j.head, (headG ||= sdfMesh(HF, [-0.36, -0.08, -0.34], [0.36, 0.58, 0.36], 0.024)), A.skinM); A.f = face(j.head, HF, { x: 0.118, y: 0.212, r: 0.037, tall: 1.42, my: 0.106, m: 0.034, bx: 0.186, by: 0.128, bs: 0.05, blush: '#ff7f7a', bo: 0.6 }); add(j.head, sph, (noseM ||= std('#fbc3a6', 0.7)), [0, 0.158, zAt(HF, 0, 0.158) - 0.002], null, [0.013, 0.01, 0.009]).castShadow = false;
-  A.lash = A.f.eyes.flatMap((e, i) => [0, 1].map((k) => { const s = i ? -1 : 1, m = add(e, new THREE.CapsuleGeometry(0.0035, 0.016, 3, 6), LINE, [s * (0.033 + k * 0.006), 0.036 - k * 0.014, 0.004], [0, 0, -s * (0.8 + k * 0.35)]); m.castShadow = false; return m; }));
-  for (const [k, s] of [['aL', 1], ['aR', -1]]) j[k] = J(j.body, 0.175 * s, 0.37, 0); for (const [k, s] of [['lL', 1], ['lR', -1]]) j[k] = J(A.root, 0.105 * s, 0.27, 0);
+  const A = new Actor(), j = A.j = {}; A.skinM = std('#ffdfc8', 0.7, { emissive: '#ffab8c', emissiveIntensity: 0.27 }); A.coat = new THREE.MeshPhysicalMaterial({ roughness: 0.72, sheen: 0.7, sheenRoughness: 0.5, vertexColors: true, side: THREE.DoubleSide }); A.starMat = new THREE.MeshStandardMaterial({ color: '#ffd95e', emissive: '#ffb52e', emissiveIntensity: 1.1, roughness: 0.35 });
+  j.body = J(A.root, 0, 0.225, 0); j.body.scale.setScalar(0.74); j.head = J(j.body, 0, 0.485, 0.012); j.head.scale.setScalar(1.14); add(j.body, new THREE.CylinderGeometry(0.058, 0.07, 0.16, 18), A.skinM, [0, 0.47, 0]);
+  const HF = S.join(0.12, S.egg(0, 0.272, -0.005, 0.31, 0.288, 0.29), S.mirror(S.egg(0.125, 0.128, 0.07, 0.172, 0.118, 0.185))); add(j.head, (headG ||= sdfMesh(HF, [-0.36, -0.1, -0.34], [0.36, 0.62, 0.36], 0.022)), A.skinM); A.f = face(j.head, HF, { x: 0.13, y: 0.196, r: 0.046, tall: 1.5, my: 0.09, m: 0.03, bx: 0.212, by: 0.1, bs: 0.056, blush: '#ff9a92', bo: 0.6, big: 0.074 }); add(j.head, sph, (noseM ||= std('#f7b79c', 0.7)), [0, 0.136, zAt(HF, 0, 0.136) - 0.002], null, [0.011, 0.008, 0.008]).castShadow = false;
+  A.lash = A.f.eyes.flatMap((e, i) => [0, 1].map((k) => { const s = i ? -1 : 1, m = add(e, new THREE.CapsuleGeometry(0.0036, 0.018, 3, 6), LINE, [s * (0.06 + k * 0.006), 0.05 - k * 0.018, 0.0], [0, 0, -s * (0.85 + k * 0.35)]); m.castShadow = false; return m; }));
+  for (const [k, s] of [['aL', 1], ['aR', -1]]) j[k] = J(j.body, 0.175 * s, 0.37, 0); for (const [k, s] of [['lL', 1], ['lR', -1]]) j[k] = J(A.root, 0.076 * s, 0.24, 0);
   // 背上的小星星瓶：裡面的星星數量就是你身上帶的
   const pack = A.pack = J(j.body, 0, 0.27, -0.27); pack.rotation.x = 0.12; const glass = new THREE.MeshPhysicalMaterial({ color: '#dff4ff', transparent: true, opacity: 0.28, roughness: 0.04, clearcoat: 1, depthWrite: false }); add(pack, new THREE.LatheGeometry([[0, -0.14], [0.1, -0.14], [0.125, -0.11], [0.125, 0.06], [0.085, 0.11], [0.085, 0.15]].map((p) => new THREE.Vector2(...p)), 24), glass).castShadow = false; add(pack, new THREE.CylinderGeometry(0.075, 0.068, 0.07, 16), std('#b98352', 0.95), [0, 0.17, 0]);
   add(pack, new THREE.TorusGeometry(0.127, 0.012, 6, 24), std('#7c4a35', 0.6), [0, -0.04, 0], [Math.PI / 2, 0, 0]); A.packStars = []; for (let i = 0; i < 14; i++) { const a = i * 2.4, m = add(pack, starGeo(0.034), A.starMat, [Math.cos(a) * 0.062 * (i % 5 ? 1 : 0.1), -0.11 + i * 0.0115, sin(a) * 0.062 * (i % 5 ? 1 : 0.1)], [i, i * 2, i * 3]); m.castShadow = false; m.visible = false; A.packStars.push(m); }
   A.setCarry = (n) => { const k = n ? Math.ceil(Math.min(14, 1 + Math.sqrt(n) * 1.8)) : 0; A.packStars.forEach((m, i) => { m.visible = i < k; }); };
   // 潛水鏡和呼吸管：下水才出現
   const gog = A.gog = J(j.head, 0, 0.245, 0.02), rub = std('#ff8a5c', 0.5), gl = new THREE.MeshPhysicalMaterial({ color: '#bfeaff', transparent: true, opacity: 0.35, roughness: 0.04, clearcoat: 1, depthWrite: false }); const fr = new THREE.TorusGeometry(0.1, 0.024, 8, 30); for (const s of [1, -1]) { add(gog, fr, rub, [0.1 * s, 0, 0.3], [0, s * 0.3, 0], [1, 0.92, 1]); add(gog, new THREE.CircleGeometry(0.1, 24), gl, [0.1 * s, 0, 0.305], [0, s * 0.3, 0], [1, 0.92, 1]).castShadow = false; } add(gog, new THREE.TorusGeometry(0.345, 0.018, 6, 40), rub, [0, 0.02, -0.02], [Math.PI / 2, 0, 0]); add(gog, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.08, -0.12, 0.31], [0.24, -0.14, 0.24], [0.37, 0, 0.1], [0.38, 0.3, 0.02], [0.37, 0.46, -0.02]].map((p) => new THREE.Vector3(...p))), 20, 0.022, 8), rub); gog.visible = false;
-  dresser(A, { add, J, std }); A.dress(look);
-  A.group.scale.setScalar(1.12); A.big = 0.7; A.stride = 0.9; A.root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; }); return A;
+  A.spring = {}; A.C.skirt = new Skirt(A.C.sk); dresser(A, { add, J, std }); A.dress(look);
+  A.group.scale.setScalar(1.12); A.big = 0.7; A.stride = 0.9; A.root.traverse((o) => { if (o.isMesh) o.receiveShadow = !o.userData.cloth; }); return A;
 }

@@ -22,7 +22,7 @@ export class Builder {
   loadAll() { for (const d of S.buildings) this.make(d); }
   static pad(d) { const bp = BLUEPRINTS[d.type]; if (bp.deco || d.h === undefined) return null; return { x: d.x, z: d.z, r: Math.max(...bp.size), h: d.h }; }
   world(d, x, z, y = 0) { const [a, b] = local(d, x, z); return new THREE.Vector3(a, d.y + y, b); }
-  make(d) { const bp = BLUEPRINTS[d.type], g = new THREE.Group(), it = { d, bp, g, piv: {}, flying: 0 }; this.items.set(d.id, it); this.w.scene.add(g); this.place(it); this.rebuild(it); return it; }
+  make(d) { const bp = BLUEPRINTS[d.type]; if (this.isSite(d) && d.light >= (this.nextCost(d) ?? Infinity)) { d.tier++; d.light = 0; d.up = false; } const g = new THREE.Group(), it = { d, bp, g, piv: {}, flying: 0 }; this.items.set(d.id, it); this.w.scene.add(g); this.place(it); this.rebuild(it); return it; }
   place(it) { const { d, g, bp } = it; d.y = heightAt(d.x, d.z); g.position.set(d.x, d.y + (bp.flat ? 0.01 : 0), d.z); g.rotation.y = d.rot; this.w.grass.block(d.id, { x: d.x, z: d.z, rot: d.rot, w: bp.size[0] * 0.96, d: bp.size[1] * 0.96 }); this.w.flora.flowerSpots.forEach((f) => f.hide(d.x, d.z, Math.max(...bp.size))); }
   nextCost(d) { const c = BLUEPRINTS[d.type].cost; return d.tier < c.length ? c[d.tier] : null; }
   isSite(d) { return d.tier === 0 || !!d.up; }
@@ -44,6 +44,13 @@ export class Builder {
     if (!add.length && it.flying === 0) this.settle(it); this.finPending = fin; return use;
   }
   settle(it) { const { d } = it, cost = this.nextCost(d); if (this.isSite(d) && d.light >= cost) { d.tier++; d.light = 0; d.up = false; save(); this.rebuild(it); const c = new THREE.Vector3(d.x, d.y + 1, d.z); this.w.fx.sparkle(c, 40, '#ffd95e', 5); this.w.fx.puff(c, 14, 1.6); sfx('done'); const s0 = 1.0; tween(0.55, (k) => { const q = Math.sin(k * Math.PI * 2.5) * (1 - k) * 0.12; it.g.scale.set(s0 - q, s0 + q, s0 - q); }, () => it.g.scale.set(1, 1, 1)); bus.emit('built', it); } else this.rebuild(it); }
+  /* 升到第 to 階還要多少星光 */
+  upCost(d, to = d.tier + 1) { const c = BLUEPRINTS[d.type].cost; let s = this.isSite(d) ? -d.light : 0; for (let i = d.tier; i < Math.min(to, c.length); i++) s += c[i]; return Math.max(0, s); }
+  top(d) { return BLUEPRINTS[d.type].cost.length; }
+  /* 付過錢以後一次蓋到位：中間幾階直接換上，最後一階的零件飛過來組好 */
+  raise(it, to) { const { d } = it; if (d.tier < to - 1) { d.tier = to - 1; d.light = 0; d.up = true; this.rebuild(it); } else if (!this.isSite(d)) this.startUpgrade(it); this.feed(it, 1e6); }
+  /* 全島一起升：便宜的先升，升到星光用完為止 */
+  plan(w) { const l = [...this.items.values()].map((it) => ({ it, to: it.d.tier, sum: 0 })), one = (q) => (q.to >= this.top(q.it.d) || q.it.flying ? Infinity : this.upCost(q.it.d, q.to + 1) - q.sum); for (;;) { const q = l.reduce((a, b) => (one(b) < one(a) ? b : a), l[0]); if (!q || one(q) > w) break; const c = one(q); w -= c; q.sum += c; q.to++; } const go = l.filter((q) => q.to > q.it.d.tier); return { go, cost: go.reduce((a, q) => a + q.sum, 0), left: l.some((q) => q.to < this.top(q.it.d)) }; }
   startUpgrade(it) { it.d.up = true; it.d.light = 0; save(); this.rebuild(it); }
   remove(it, refund = true) { const { d } = it; this.items.delete(d.id); this.free(it.g); this.w.scene.remove(it.g); this.w.grass.block(d.id, null); this.w.terrain.unflatten(d.id); S.buildings = S.buildings.filter((b) => b !== d); save(); this.w.reseat(); if (!refund) return 0; let v = d.light || 0; for (let i = 0; i < d.tier; i++) v += it.bp.cost[i]; return v; }
 

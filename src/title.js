@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { S as D, sdfMesh } from './sdf.js';
-import { starGeo } from './actors.js';
-import { REGIONS } from './terrain.js';
+import { starGeo, ROW } from './actors.js';
+import { REGIONS, heightAt } from './terrain.js';
 import { clamp, damp, lerp, smooth, pick, TAU, U, wait } from './util.js';
 import { sfx } from './audio.js';
 
@@ -61,10 +61,12 @@ export class TitleStage {
   lift(y) { const w = this.w; this.ly = y; for (const o of [w.terrain.mesh, w.grass.group, w.flora.group]) o.position.y = y; for (const it of w.builder.items.values()) it.g.visible = y > -3.5; for (const it of w.builder.items.values()) it.g.position.y = it.d.y + (it.bp.flat ? 0.01 : 0) + y; w.water.u.uLift.value = y; const on = y > -0.02; for (const n of w.npcs) n.a.group.visible = on; for (const s of w.shells) s.m.visible = on; }
   skip() { if (this.T >= END || this.T < 0) return; this.ev = []; this.T = END; this.lift(0); this.star.visible = false; this.w.quake = 0; this.w.sky.tod = 9; this.list.forEach((l) => { l.st = 2; l.g.visible = true; l.hv = 5; }); this.bp.copy(this.side); this.wh.visible = true; this.wy = -5; this.w.ui.titleIn(); }
   tap(cam, x, y) {
+    if (this.away) return this.hurry();
     if (this.T < END) return this.skip(); const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x, y), cam); for (const l of this.list) if (r.intersectObject(l.g, true).length) { l.hv = 7; l.sv = -5; l.tw = (Math.random() - 0.5) * 1.4; sfx('jump'); this.w.fx.water(l.g.position.clone().setY(0.2), 16, 3.4); this.w.water.ripple(l.g.position.x, l.g.position.z, 1); return; }
     const q = this.bo.g.position.clone().setY(1.4).project(cam); if (Math.hypot(q.x - x, q.y - y) < 0.24) { this.w.bear.a.play('wave', 1.6, 'sit'); this.w.fx.love(this.w.bear.p.clone().setY(this.w.bear.p.y + 1.6), 6); } else if (!this.jump) this.next = 0;
   }
   view() {
+    if (this.away) return this.chase();
     const T = this.T, D = this.D, a = Math.sin(U.uTime.value * 0.2) * 0.07, q = smooth(3.1, 6.6, T), b = this.bp, z = this.Z, t0 = Math.max(0, T);
     const A = v(5.6 - t0 * 0.25, 1.5 + t0 * 0.05, z + 1.6 + t0 * 0.55), B = v(Math.sin(a) * D, this.nar ? 8.5 : 4.3, z + Math.cos(a) * D), la = v(b.x - 0.4, 1.5 + smooth(1.6, 3, T) * 0.35, b.z - 0.2 - smooth(1.8, 3, T) * 1.6), lb = v(0, this.nar ? -3.1 : 0.72, z); return { pos: A.lerp(B, q), look: la.lerp(lb, q), focus: T < 5 ? v(b.x, 0.5, b.z) : v(0, 0.5, z) };
   }
@@ -75,9 +77,12 @@ export class TitleStage {
     if (!this.away) { if (w.sky.tod < 9) w.sky.tod = T < UP + 0.5 ? w.sky.tod : Math.min(9, Math.max(w.sky.tod, lerp(2.2, 9, smooth(UP + 0.3, 8, T)))); }
     if (this.star.visible) { const k = clamp((T - 1.9) / (UP - 1.9)), p = v(-10, 34, -30).lerp(v(0, 0, 0), k * k * 0.6 + k * 0.4); this.star.position.copy(p); this.star.rotation.set(t * 5, t * 6, 0); this.star.scale.setScalar(1.6); for (let i = 0; i < 2; i++) w.fx.stars.add({ p: p.clone().add(v(Math.random() - 0.5, Math.random() - 0.5, 0)), v: v(1.5, 1.5, -0.6), life: 0.9, s: 1.6 + Math.random() * 1.6, c: '#ffe08a', lum: 3 }); }
     // 小船
-    const bo = this.bo, row = t * 2.6; if (this.away) this.bp.z -= dt * 5; else if (T > 3.6) this.bp.lerp(this.side, 1 - Math.exp(-dt * 0.9)); else this.bp.x = Math.sin(T * 0.5) * 0.4; const mv = T < 7 || this.away ? 1 : 0.25; bo.g.position.set(this.bp.x, sw(this.bp.x, this.bp.z), this.bp.z); const face = T < 5 || this.away ? Math.PI : this.nar ? 0.4 : -0.62; this.byaw = this.byaw === undefined ? face : damp(this.byaw, face, 1.1, dt); bo.g.rotation.set(Math.sin(t * 1.1) * 0.04, this.byaw, Math.sin(t * 1.5) * 0.05); bo.flag.rotation.y = t * 1.2; bo.L.intensity = 2 + U.uNight.value * 22; bo.lamp.material.emissiveIntensity = 0.5 + U.uNight.value * 2.4;
-    bo.oars.forEach(({ o, s }) => { o.rotation.set(0, s * Math.cos(row) * 0.45 * mv, -s * (0.32 + Math.sin(row) * 0.2 * mv)); }); if (mv === 1 && (this.rp = (this.rp || 0) - dt) < 0) { this.rp = 1.2; for (const s of [1, -1]) w.water.ripple(this.bp.x + s * 2, this.bp.z, 0.7); }
-    bo.g.updateMatrixWorld(); const put = (m, x, y, z, c) => { m.p.copy(bo.g.localToWorld(v(x, y, z))); m.yaw = this.byaw + (c || 0); }; put(B, 0, 0.42, -0.62); put(P, 0, 0.42, 0.62); w.sync(B); B.sp = 0; if (T > END && !this.away && Math.random() < dt * 0.28) { const [m, p] = pick([[B, 'wave'], [B, 'clap'], [P, 'wave'], [P, 'cheer'], [B, 'cheer']]); if (m.a.pose === 'sit') m.a.play(p, 2, 'sit'); }
+    const bo = this.bo; if (this.away) this.sail(dt, sw); else {
+      const row = t * 2.6, mv = T < 7 ? 1 : 0.25; if (T > 3.6) this.bp.lerp(this.side, 1 - Math.exp(-dt * 0.9)); else this.bp.x = Math.sin(T * 0.5) * 0.4; bo.g.position.set(this.bp.x, sw(this.bp.x, this.bp.z), this.bp.z); const face = T < 5 ? Math.PI : this.nar ? 0.4 : -0.62; this.byaw = this.byaw === undefined ? face : damp(this.byaw, face, 1.1, dt); bo.g.rotation.set(Math.sin(t * 1.1) * 0.04, this.byaw, Math.sin(t * 1.5) * 0.05, 'YXZ');
+      bo.oars.forEach(({ o, s }) => { o.rotation.set(0, s * Math.cos(row) * 0.45 * mv, -s * (0.32 + Math.sin(row) * 0.2 * mv)); }); if (mv === 1 && (this.rp = (this.rp || 0) - dt) < 0) { this.rp = 1.2; for (const s of [1, -1]) w.water.ripple(this.bp.x + s * 2, this.bp.z, 0.7); }
+    }
+    bo.flag.rotation.y = t * 1.2; bo.L.intensity = 2 + U.uNight.value * 22; bo.lamp.material.emissiveIntensity = 0.5 + U.uNight.value * 2.4;
+    bo.g.updateMatrixWorld(); const put = (m, x, y, z, c) => { m.p.copy(bo.g.localToWorld(v(x, y, z))); m.yaw = this.byaw + (c || 0); }; if (!this.off?.B) put(B, 0, 0.42, -0.62); if (!this.off?.P) put(P, 0, 0.42, 0.62); w.sync(B); B.sp = 0; if (T > END && !this.away && Math.random() < dt * 0.28) { const [m, p] = pick([[B, 'wave'], [B, 'clap'], [P, 'wave'], [P, 'cheer'], [B, 'cheer']]); if (m.a.pose === 'sit') m.a.play(p, 2, 'sit'); }
     // 鯨魚
     const W = this.wh, hole = () => W.localToWorld(v(0, 1.1, 0.55)); if (W.visible) {
       if (this.jump) { const j = this.jump; j.t += dt / 2.5; const k = j.t, y = -3.4 + Math.sin(k * Math.PI) * 6.6, vy = Math.cos(k * Math.PI); W.position.set(j.s * (5.5 - k * 11), y, Z - 6.5); W.rotation.set(-vy * 0.95, -j.s * 1.25, 0); if (y > -0.6 !== j.up) { j.up = y > -0.6; const x = W.position.x; w.fx.water(v(x, 0.2, Z - 6), 46, 6); w.water.ripple(x, Z - 6, 1); sfx('splash'); if (!j.up) this.list.forEach((l) => { l.sv -= 1.4; }); } if (k > 0.35 && !j.sp) { j.sp = 1; this.spout = 0.5; } if (k >= 1) { this.jump = null; W.position.y = -6; } }
@@ -86,13 +91,39 @@ export class TitleStage {
     }
     // 三個字
     this.list.forEach((l, i) => {
-      if (!l.st) return; l.t += dt; const g = l.g, x = l.x, fy = sw(x, Z) - 0.16; if (l.st === 1) { const k = clamp(l.t / 1.15), e = smooth(0, 1, k), h = hole(); g.position.set(lerp(h.x, x, e), lerp(h.y, fy, k) + Math.sin(k * Math.PI) * 4.6, lerp(h.z, Z, e)); g.scale.setScalar(0.12 + 0.88 * smooth(0, 0.8, k)); g.rotation.set(0, (1 - e) * 7, (1 - k) * (i - 1) * 1.2); if (k >= 1) { l.st = 2; l.sv = -7; w.fx.water(v(x, 0.2, Z + 0.4), 34, 5.4); w.water.ripple(x, Z, 1); w.shake = Math.max(w.shake, 0.16); sfx('splash'); sfx('pick', i + 1); } return; }
-      if (l.st === 3) { l.vx += Math.sin(l.t * 17 + i * 2) * dt * 60; l.y += dt * (7 + l.t * 9); g.position.x += l.vx * dt; g.position.y = l.y; g.rotation.z += Math.sin(l.t * 13 + i) * dt * 9; g.scale.setScalar(Math.max(0.05, 1 - l.t * 0.72)); w.fx.puffs.add({ p: g.position.clone(), v: v(0, -2, 0), life: 0.5, s: 0.7, grow: 1.2, drag: 2, c: '#ffffff' }); return; }
+      if (!l.st) return; l.t += dt; const g = l.g; if (this.away) l.px = damp(l.px ?? l.x, [-8.2, -4.7, 5.6][i], 1.5, dt); const x = l.px ?? l.x, fy = sw(x, Z) - 0.16; if (l.st === 1) { const k = clamp(l.t / 1.15), e = smooth(0, 1, k), h = hole(); g.position.set(lerp(h.x, x, e), lerp(h.y, fy, k) + Math.sin(k * Math.PI) * 4.6, lerp(h.z, Z, e)); g.scale.setScalar(0.12 + 0.88 * smooth(0, 0.8, k)); g.rotation.set(0, (1 - e) * 7, (1 - k) * (i - 1) * 1.2); if (k >= 1) { l.st = 2; l.sv = -7; w.fx.water(v(x, 0.2, Z + 0.4), 34, 5.4); w.water.ripple(x, Z, 1); w.shake = Math.max(w.shake, 0.16); sfx('splash'); sfx('pick', i + 1); } return; }
       l.hv -= 19 * dt; l.hop += l.hv * dt; if (l.hop <= 0) { if (l.hv < -2) { l.sv -= 5; w.fx.water(v(x, 0.15, Z + 0.4), 12, 3); w.water.ripple(x, Z, 0.9); } l.hop = 0; l.hv = 0; } l.sv += ((1 - l.sq) * 150 - l.sv * 7) * dt; l.sq = clamp(l.sq + l.sv * dt, 0.6, 1.35); l.tw *= Math.exp(-2.4 * dt); if (!this.away && T > END + 1 && Math.random() < dt * 0.13) l.hv = 4 + Math.random() * 2;
       g.position.set(x, fy + l.hop, Z + [0.35, 0, 0.35][i]); g.scale.set(1 / Math.sqrt(l.sq), l.sq, 1 / Math.sqrt(l.sq)); g.rotation.set(-0.06 + Math.sin(t * 1.1 + i) * 0.03, -x * 0.045 + l.tw + Math.sin(t * 0.8 + i * 2) * 0.07, l.rz + Math.sin(t * 1.25 + i * 1.4) * 0.045);
     });
   }
-  /* 上島：字像放掉氣的氣球咻地飛走，小船划向岸邊 */
-  leave() { this.away = true; this.list.forEach((l, i) => wait(i * 0.12, () => { l.st = 3; l.t = 0; l.y = l.g.position.y; l.vx = 0; sfx('throw'); })); }
-  dispose() { this.T = -1; const w = this.w; w.bear.seat = false; for (const o of [...this.list.map((l) => l.g), this.wh, this.bo.g, this.star]) { w.scene.remove(o); o.traverse((q) => { q.geometry?.dispose(); q.material?.dispose?.(); }); } this.env.dispose(); this.list = []; }
+  /* 找一塊好靠岸的沙灘 */
+  shore() { let best = null; for (let x = -7; x <= 7; x += 1) { let z = this.Z - 2; while (z > -10 && heightAt(x, z) < 0) z -= 0.2; if (![1.2, 2.2, 3.4, 5].every((d) => { const h = heightAt(x, z - d); return h > 0.05 && h < 2.4; })) continue; const s = -z + Math.abs(x) * 0.5; if (!best || s < best.s) best = { x, z, s }; } best ||= { x: 0, z: this.Z - 8 }; const h = (s) => Math.min(heightAt(best.x + s * 1.5, best.z - 2.3), heightAt(best.x + s * 1.5, best.z - 1.6)); best.sd = h(1) >= h(-1) ? 1 : -1; return best; }
+  slope(x, z) { return Math.atan(Math.max(0, heightAt(x, z - 1.4) - Math.max(-0.1, heightAt(x, z))) / 1.4); }
+  /* 上島：三個字往兩旁讓開，圓圓划著船繞一個彎，從中間穿過去靠岸 */
+  leave(done) {
+    if (this.away) return; this.byaw ??= Math.PI; const w = this.w, q = this.shore(), b = this.bp.clone().setY(0), f = v(Math.sin(this.byaw), 0, Math.cos(this.byaw)), sg = b.x >= 0 ? 1 : -1, Z = this.Z; this.done = done; this.away = true; this.to = q; this.jump = null; this.wy = -5; this.off = {};
+    const pts = this.nar ? [b, b.clone().addScaledVector(f, 1.1), v(b.x + 0.5, 0, Z + 7.6), v(-0.5, 0, Z + 6.4)] : [b, b.clone().addScaledVector(f, 2.0), v(b.x * 0.42, 0, Z + 4.7), v(sg * 0.7, 0, Z + 3.4)]; this.path = new THREE.CatmullRomCurve3([...pts, v(0, 0, Z + 0.4), v(lerp(0, q.x, 0.45), 0, Z - 3.4), v(q.x, 0, q.z + 2.6), v(q.x, 0, q.z + 0.1)], false, 'centripetal'); this.len = this.path.getLength(); this.m = { s: 0, v: 0, ph: 0.62, t: 0, a: 0, pt: 0, pv: 0, rl: 0, roll: 0, dr: false, yaw: this.byaw }; this.cp = null;
+    this.list.forEach((l, i) => wait(0.1 + i * 0.12, () => { l.hv = 5; l.tw = (i - 1) * 0.9; sfx('jump'); })); w.bear.a.play('row', 99); w.player.a.play('cheer', 1.3, 'sit'); wait(2.6, () => this.T >= 0 && !this.off.P && w.player.a.play('bow1', 1.8, 'sit')); if (matchMedia('(prefers-reduced-motion: reduce)').matches) this.hurry();
+  }
+  /* 一槳一槳：入水時推、出水後靠慣性滑，水的阻力讓它慢慢慢下來 */
+  sail(dt, sw) {
+    const m = this.m, w = this.w, g = this.bo.g, t = U.uTime.value, left = this.len - m.s; m.t += dt; const rowing = left > 3.4 && !m.beach; if (rowing || m.ph % 1 > 0.02 && !m.beach) m.ph += dt / 1.42; const u = m.ph % 1, dr = u < 0.4 && rowing, k = u < 0.4 ? -Math.cos(u / 0.4 * Math.PI) : Math.cos((u - 0.4) / 0.6 * Math.PI), thr = dr ? Math.sin(u / 0.4 * Math.PI) * 17.5 : 0; ROW.k = k; ROW.d = dr ? 1 : 0; m.a = thr - m.v * 0.92; m.v = Math.max(0, m.v + m.a * dt); if (left < 3.4) m.v = Math.min(m.v, 1.35 + left * 0.95); if (!m.beach) m.v = Math.max(m.v, left < 3.4 ? 1.3 : 0); m.s = Math.min(this.len, m.s + (m.beach ? 0 : m.v * dt));
+    const c = clamp(m.s / this.len), p = this.path.getPointAt(c), d = this.path.getTangentAt(c), yaw = Math.atan2(d.x, d.z); let dy = Math.atan2(Math.sin(yaw - m.yaw), Math.cos(yaw - m.yaw)); const turn = dy * Math.min(1, dt * 7); m.yaw += turn; this.byaw = m.yaw; m.rl = damp(m.rl, clamp(turn / Math.max(dt, 0.004) * 0.13, -0.13, 0.13), 4, dt);
+    m.pv += ((-m.a * 0.0062 - (m.beach ? 0.05 : 0)) - m.pt) * 46 * dt - m.pv * 5.5 * dt; m.pt += m.pv * dt; const sl = this.slope(p.x, p.z), gy = heightAt(p.x, p.z) + 0.3, y = Math.max(sw(p.x, p.z) - 0.02, gy); m.y = m.y === undefined ? g.position.y : damp(m.y, y, 9, dt); this.bp.copy(p); g.position.set(p.x, m.y, p.z); const calm = m.beach ? 0.15 : 1; m.sl = damp(m.sl || 0, sl, 7, dt); g.rotation.set(m.pt - m.sl + Math.sin(t * 1.1) * 0.025 * calm, m.yaw, m.rl + Math.sin(t * 1.5) * 0.035 * calm, 'YXZ');
+    // 槳：划水時壓進水裡往後推，回來時抬高
+    m.dip = damp(m.dip ?? 0.3, m.beach || left < 2.4 ? -0.25 : dr ? 0.36 : 0.04, 13, dt); this.bo.oars.forEach(({ o, s }) => { o.rotation.set(0, s * 0.55 * (m.beach ? 0.4 : k), -s * m.dip); }); g.updateMatrixWorld(); const tip = (s) => this.bo.oars[s > 0 ? 0 : 1].o.localToWorld(v(s * 1.6, 0, 0));
+    if (dr !== m.dr) { m.dr = dr; for (const s of [1, -1]) { const q = tip(s); w.water.ripple(q.x, q.z, dr ? 0.8 : 0.6); w.fx.water(q.setY(0.1), dr ? 5 : 8, dr ? 1.7 : 2.2); } sfx(dr ? 'paddle' : 'stroke'); }
+    if (!dr && u < 0.75 && rowing && Math.random() < dt * 22) w.fx.water(tip(Math.random() < 0.5 ? 1 : -1), 1, 0.3); if (!m.beach && m.v > 1.6 && (m.wk = (m.wk || 0) - dt * m.v) < 0) { m.wk = 1.25; const q = g.localToWorld(v(0, 0, -1.7)); w.water.ripple(q.x, q.z, 0.55); const r = g.localToWorld(v(0, 0.12, 1.75)); w.fx.water(r, 3, 1.1); }
+    if (left < 0.05 && !m.beach) { m.beach = m.t; m.pv = -0.75; w.shake = 0.12; sfx('land'); sfx('sand'); w.fx.puff(g.localToWorld(v(0, 0, 1.7)), 12, 1.3, '#f3deb0'); w.bear.a.play('cheer', 1.2, 'sit'); w.player.a.play('cheer', 0.9, 'sit'); }
+    if (m.beach) { const e = m.t - m.beach, x = this.to.x, z = this.to.z - 2.7, go = (K, M, at, gx, gz) => { const h = this.off[K]; if (e > at && !h) { this.off[K] = { a: M.p.clone(), t: 0 }; M.a.play('star', 0.62, 'idle'); sfx('jump'); } if (h && !h.end) { h.t = Math.min(1, h.t + dt / 0.68); const b = v(gx, heightAt(gx, gz), gz); M.p.lerpVectors(h.a, b, h.t); M.p.y += Math.sin(h.t * Math.PI) * 1.05; M.yaw = Math.PI; if (h.t >= 1) { h.end = 1; sfx('land'); w.fx.puff(b, 7, 0.7, '#f3deb0'); if (!m.kick) m.kick = m.pv += 0.3; } } }; go('P', w.player, 0.5, x, z); go('B', w.bear, 1.0, x + this.to.sd * 1.5, z + 0.1); if (e > 1.85) this.finish(); }
+  }
+  finish() { const f = this.done; this.done = null; f?.(this.to.x, this.to.z - 2.7, this.to.sd); }
+  /* 趕時間的人點一下就直接到岸上 */
+  hurry() { if (this.hur || !this.done) return; this.hur = true; const w = this.w; w.ui.fade(true); wait(0.6, () => { if (this.done) { const g = this.bo.g; g.position.set(this.to.x, heightAt(this.to.x, this.to.z + 0.1) + 0.3, this.to.z + 0.1); g.rotation.set(-0.05 - this.slope(this.to.x, this.to.z + 0.1), Math.PI, 0, 'YXZ'); w.camPos.set(this.to.x + 3, 5, this.to.z + 6); this.finish(); } w.ui.fade(false); }); }
+  /* 鏡頭先目送小船轉彎，再跟到船的斜後方，一起看著小島靠近 */
+  chase() {
+    const m = this.m, b = this.bo.g.position, w = this.w, f = v(Math.sin(m.yaw), 0, Math.cos(m.yaw)), n = this.nar ? 1.35 : 1, q = smooth(0.5, 3.6, m.t), e = smooth(5, 0, this.len - m.s), pos = v(b.x + (this.nar ? 2.8 : 4.3) + e * 0.6, 2.5 * n + e * 0.7, b.z + 5.3 * n), look = v(b.x, 1.15, b.z).addScaledVector(f, 1.6 * q); if (!this.cp) { this.cp = w.camPos.clone(); this.cl = w.camLook.clone(); this.c0 = this.cp.clone(); this.l0 = this.cl.clone(); } this.cp.lerpVectors(this.c0, pos, q); this.cl.lerpVectors(this.l0, look, smooth(0, 1.8, m.t)); return { pos: this.cp.clone(), look: this.cl.clone(), focus: v(b.x, 0.5, b.z) };
+  }
+  /* keep：小船留在沙灘上 */
+  dispose(keep) { this.T = -1; const at = this.bo.g.position.clone(); const w = this.w; w.bear.seat = false; for (const o of [...this.list.map((l) => l.g), this.wh, ...(keep ? [] : [this.bo.g]), this.star]) { w.scene.remove(o); o.traverse((q) => { q.geometry?.dispose(); q.material?.dispose?.(); }); } this.env.dispose(); this.list = []; return at; }
 }
