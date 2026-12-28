@@ -67,6 +67,8 @@ function face(head, f, { x, y, r, tall = 1.32, my, m, bx, by, bs, off = 0, blush
 const KEYS = { y: 0, lean: 0, roll: 0, bx: 0, by: 0, bz: 0, hx: 0, hy: 0, hz: 0, lx: 0, lz: 0.12, rx: 0, rz: 0.12, Lx: 0, Rx: 0, Lz: 0, Rz: 0, sq: 1, eye: 1, brow: 0, open: 0, tail: 0 };
 const sin = Math.sin, cos = Math.cos;
 /* 每個動作回傳關節目標；沒寫到的回到自然站姿 */
+/* 彈琴時兩隻手的動作，由 piano.js 帶著走 */
+export const HANDS = { l: 0, r: 0, hy: 0 };
 const POSES = {
   idle: (t) => ({ sq: 1 + sin(t * 2) * 0.012, hz: sin(t * 0.7) * 0.03, lz: 0.14 + sin(t * 2) * 0.03, rz: 0.14 + sin(t * 2) * 0.03, tail: sin(t * 3) * 0.25 }),
   wave: (t) => ({ rz: 2.45 + sin(t * 11) * 0.38, rx: -0.2, hz: -0.14, roll: 0.05, open: 0.8, tail: sin(t * 12) * 0.5 }),
@@ -94,7 +96,7 @@ const POSES = {
   soak: (t) => ({ y: -0.3, Lx: -1.42, Rx: -1.42, lz: 0.9, rz: 0.9, lx: -0.5, rx: -0.5, hx: -0.12, hz: sin(t * 0.7) * 0.06, eye: 0.06 }),
   slide: (t) => ({ y: -0.3, Lx: -1.5, Rx: -1.5, lz: 2.3 + sin(t * 9) * 0.15, rz: 2.3 - sin(t * 9) * 0.15, open: 1, lean: -0.15 }),
   play: (t) => ({ lz: 1.5 + sin(t * 3) * 0.25, rz: 1.5 - sin(t * 3) * 0.25, lx: -0.5, rx: -0.5, by: sin(t * 1.2) * 0.4, hx: -0.28, open: 0.8, y: Math.abs(sin(t * 4)) * 0.04 }),
-  piano: (t) => ({ ...POSES.sit(t), lx: -1.2 + sin(t * 9) * 0.1, rx: -1.2 - sin(t * 9) * 0.1, lz: -0.1, rz: -0.1, hx: 0.2, by: sin(t * 2) * 0.08 }),
+  piano: (t) => ({ ...POSES.sit(t), lx: -1.3 + HANDS.l * 0.28, rx: -1.3 + HANDS.r * 0.28, lz: -0.06, rz: -0.06, hx: 0.2, hy: HANDS.hy, hz: sin(t * 1.6) * 0.04 }),
   dangle: (t) => ({ ...POSES.sit(t), Lx: -1.2 + sin(t * 2.2) * 0.22, Rx: -1.2 - sin(t * 2.2) * 0.22, lx: 0.25, rx: 0.25, lz: 0.4, rz: 0.4, hx: -0.12, lean: -0.08 }),
   sitfish: (t) => ({ ...POSES.fish(t), y: -0.3, Lx: -1.2 + sin(t * 1.6) * 0.14, Rx: -1.2 - sin(t * 1.6) * 0.14, Lz: 0.16, Rz: 0.16 }),
   sitcast: (t) => ({ ...POSES.sitfish(t), rx: -2.5, lx: -0.8, lean: -0.1, open: 0.4 }),
