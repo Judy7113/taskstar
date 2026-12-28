@@ -8,6 +8,7 @@ import { fishMesh, FID } from './fish.js';
 import { furLOD } from './actors.js';
 import { rough } from './plants.js';
 import { Piano } from './piano.js';
+import { Squish, mini } from './squish.js';
 import { openPapers } from './papers.js';
 import { Seer, seerKit, SEER } from './seer.js';
 import { sfx, ambience } from './audio.js';
@@ -15,6 +16,7 @@ import { U, clamp, damp, dampAngle, tween, wait, pick, GLSL_NOISE, TAU } from '.
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), D = 3.4, H = 3.5; // 房間半深、高
 let W = 4.3; // 半寬：小屋越升級，房間越寬
+const NOOK = [-1.25, 2.55]; // 捏捏角落
 const BLUE = new THREE.Color('#aab6f5'), DUSK = new THREE.Color('#5d5688');
 const CR = '#fffaf0', W1 = '#ecd3ae', W2 = '#dcbb92', W3 = '#f6e4c8', GD = '#f3cf8a';
 /* 圓拱：下面直的、上面半圓，窗、門、壁爐都用同一種弧線 */
@@ -106,6 +108,8 @@ export class House {
       for (const a of [0.5, 2.6, 4.7]) k.cyl(0.022, 0.03, 1.1, OK3, [0.2 + Math.cos(a) * 0.2, 0.52, 2.35 + Math.sin(a) * 0.2], [Math.sin(a) * 0.36, 0, -Math.cos(a) * 0.36], 'wood'); k.cyl(0.08, 0.11, 0.95, BR, [0.2, 1.25, 2.3], [-1.0, 0, 0], 'shiny').cyl(0.12, 0.12, 0.08, DKW, [0.2, 1.5, 1.91], [-1.0, 0, 0], 'wood'); for (let i = 0; i < 9; i++) { const x = -3.4 + i * 0.84, y = 2.85 - (i % 3) * 0.22; k.cyl(0.004, 0.004, H - y, '#d8c39a', [x, (H + y) / 2, -1.5 - (i % 2) * 0.7]).star(0.09 + (i % 3) * 0.025, [x, y, -1.5 - (i % 2) * 0.7], [0, i, 0]); }
     }
     this.piano?.close(); this.piano = tier >= 3 ? new Piano(this, -W + 0.98, D) : null; if (this.piano) R.add(this.piano.g);
+    // 捏捏角落：矮圓桌、一籃脆皮捏捏、坐墊
+    const [qx, qz] = NOOK; k.cyl(0.46, 0.44, 0.06, OK1, [qx, 0.36, qz], [0, 0, 0], 'wood', 36).cyl(0.4, 0.4, 0.012, '#b9cfc0', [qx, 0.396, qz], [0, 0, 0], 'cloth', 32); for (const a of [0.5, 2.6, 4.7]) k.cyl(0.03, 0.024, 0.36, OK3, [qx + Math.cos(a) * 0.3, 0.17, qz + Math.sin(a) * 0.3], [0, 0, 0], 'wood', 12); k.lathe([[0, 0], [0.2, 0], [0.25, 0.1], [0.265, 0.1], [0.24, 0.02], [0, 0.015]], '#d9b27c', [qx - 0.1, 0.4, qz - 0.06], 'cloth').box(0.5, 0.1, 0.46, '#f0b7ae', [qx + 0.82, 0.06, qz], [0, 0.1, 0], 'cloth', 0.05); if (!this.minis) this.minis = [[-0.2, 0.52, -0.08], [-0.02, 0.52, -0.13], [-0.1, 0.52, 0.06], [-0.1, 0.63, -0.05], [0.24, 0.475, 0.1], [0.06, 0.475, 0.25], [0.28, 0.47, -0.16]].map((p, i) => { const m = mini(i); m.scale.setScalar(0.09); m.position.set(qx + p[0], p[1] - 0.03, qz + p[2]); m.rotation.set(-0.3, i * 0.9 - 0.8, (i % 3 - 1) * 0.2); return m; }); R.add(...this.minis); this.squish ||= new Squish(this);
     seerKit(k); this.seer = new Seer(this); R.add(this.seer.g);
     this.assemble(k, R, mat);
     // 窗外、門外：跟外面同一片天
@@ -118,7 +122,7 @@ export class House {
       this.hemi = new THREE.HemisphereLight('#fff6e6', '#c9a07a', 1); this.sun = new THREE.DirectionalLight('#fff0d0', 2); this.sun.position.set(-2.6, 5.2, -9); this.sun.target.position.set(0.6, 0, 0.6); this.sun.castShadow = true; this.sun.shadow.mapSize.setScalar(1024); Object.assign(this.sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -4, near: 1, far: 22 }); this.sun.shadow.normalBias = 0.03; this.lamp = new THREE.PointLight('#ffd9a0', 20, 14, 1.5); this.lamp.position.set(0, H - 0.9, 0.3); this.desk = new THREE.PointLight('#ffca80', 0, 5, 1.6); this.desk.position.set(-1.86, 1.05, -D + 0.6); this.fire = new THREE.PointLight('#ff8f3c', 8, 9, 1.6); this.fire.position.set(W - 1.15, 0.65, 0.15); this.front = new THREE.DirectionalLight('#fff3e2', 0.7); this.front.position.set(2, 5, 9); sc.add(this.hemi, this.sun, this.sun.target, this.lamp, this.desk, this.fire, this.front); this.flame = makeFlame(); this.flame.scale.setScalar(0.72); this.flame.position.set(W - 0.56, 0.26, 0.15); sc.add(this.flame); sc.background = new THREE.Color('#fbeee0'); this.chain = this.w.en.chain(sc, this.w.cam, { bloom: 0.22, th: 1.15, ao: false });
     }
     this.box = [[-3.05, -2.05, 0.86, 1.4], [-1.86, -3.02, 0.36, 0.36], [1.45, -2.98, 0.86, 0.42], [W - 0.42, 0.15, 0.44, 1.02], [-W + 0.42, 1.0, 0.4, 0.95], [-3.6, 2.75, 0.34, 0.34], [-0.52, -D + 0.3, 0.92, 0.24], [W - 0.25, 2.35, 0.26, 0.95]]; this.fire.position.x = W - 1.15; this.flame.position.x = W - 0.56;
-    this.boxes = [...this.box, [SEER.x, SEER.z, 0.38, 0.38], [SEER.x, SEER.z - 0.78, 0.1, 0.1], ...(tier >= 2 ? [[-2.45, 2.95, 0.28, 0.28], [1.62, 2.55, 0.4, 0.38], [-0.95, 1.05, 0.36, 0.36], [W - 0.5, -D + 0.55, 0.14, 0.14], [0.95, 2.75, 0.14, 0.14]] : []), ...(tier >= 3 ? [[0.2, 2.35, 0.24, 0.24], [-W + 0.98, -D + 0.45, 0.74, 0.36], [-W + 0.98, -D + 1.12, 0.2, 0.1], [4.3, -D + 0.28, 0.3, 0.2], [W - 0.26, -1.85, 0.24, 0.68]] : [])]; this.stock();
+    this.boxes = [...this.box, [NOOK[0], NOOK[1], 0.36, 0.36], [SEER.x, SEER.z, 0.38, 0.38], [SEER.x, SEER.z - 0.78, 0.1, 0.1], ...(tier >= 2 ? [[-2.45, 2.95, 0.28, 0.28], [1.62, 2.55, 0.4, 0.38], [-0.95, 1.05, 0.36, 0.36], [W - 0.5, -D + 0.55, 0.14, 0.14], [0.95, 2.75, 0.14, 0.14]] : []), ...(tier >= 3 ? [[0.2, 2.35, 0.24, 0.24], [-W + 0.98, -D + 0.45, 0.74, 0.36], [-W + 0.98, -D + 1.12, 0.2, 0.1], [4.3, -D + 0.28, 0.3, 0.2], [W - 0.26, -1.85, 0.24, 0.68]] : [])]; this.stock();
   }
   assemble(k, R, mat) { const by = {}; for (const p of k.parts) (by[p.grp + '|' + p.m] ||= []).push(p.g); for (const q in by) { const [grp, m] = q.split('|'), o = new THREE.Mesh(mergeGeometries(by[q]), mat[m]); o.userData.own = 1; o.castShadow = !['glass', 'glow', 'desk'].includes(m); o.receiveShadow = true; if (grp === 'main') R.add(o); else { const v = k.pivots[grp], g = (this.piv[grp] ||= new THREE.Group()); g.position.set(...v); o.position.set(-v[0], -v[1], -v[2]); g.add(o); if (!g.parent) R.add(g); } } }
   /* 水族箱裡放最近釣過、裝得下的魚 */
@@ -140,6 +144,7 @@ export class House {
     add(W - 1.2, 0.15, 1.1, h.fire ? '把火熄掉' : '生火', () => { h.fire = !h.fire; save(); sfx(h.fire ? 'throw' : 'splash'); w.player.a.play('work', 0.6); }, { y: 1.4 }); add(-W + 1.25, 1.0, 1.15, this.tank.length ? '餵魚' : '看水族箱', () => this.feed(), { x: -W + 0.5, y: 1.8 }); add(-3.2, 2.5, 1.0, '轉音樂盒', () => this.music(), { x: -3.6, z: 2.75, y: 1.3 }); if (this.bear) add(2.15, 0.75, 1.15, '跟圓圓窩在一起', () => this.cuddle(), { y: 1.7, pri: 0.05 });
     add(W - 1.0, 2.35, 1.1, '看書', () => { w.player.yaw = Math.PI / 2; w.player.a.play('read', 5); w.busy = 1; sfx('leaf'); openPapers(w); }, { x: W - 0.35, z: 2.35, y: 1.9, pri: 0.1 }); add(-0.52, -D + 1.05, 0.9, '坐在窗邊', () => this.perchOn(V(-0.42, 0.58, -D + 0.5), 0.12, 'perch', V(-0.42, 0, -D + 1.1)), { x: 0.15, z: -D + 0.4, y: 1.3 }); if (this.tier >= 3) add(0.2, 2.35, 1.0, '看望遠鏡', () => { w.player.a.play('look', 2); w.ui.panel('stars'); }, { y: 1.7 });
     if (this.tier >= 2) add(-0.95, 1.05, 1.35, '喝杯熱茶', () => { this.perchOn(V(-1.9, 0.2, 1.25), 1.75, 'sip', V(-1.9, 0, 1.75)); if (this.bear) wait(1.4, () => this.in && w.ui.bubble(w.bear.a, pick(['幫我留一塊蛋糕。', '小心燙。', '今天泡得剛剛好。']), 3)); }, { y: 1.1 }); if (this.tier >= 3) add(-W + 0.98, -D + 1.45, 1.0, '彈鋼琴', () => { this.perchOn(V(-W + 0.98, 0.5, -D + 1.12), Math.PI, 'piano', V(-W + 0.98, 0, -D + 1.7)); wait(0.7, () => { if (this.in && this.perch?.pose === 'piano') this.piano.open(); }); }, { y: 1.5 });
+    add(NOOK[0] + 0.5, NOOK[1] - 0.1, 1.05, '玩捏捏', () => { this.perchOn(V(NOOK[0] + 0.82, 0.12, NOOK[1]), -1.35, 'sit', V(NOOK[0] + 1.0, 0, NOOK[1] - 0.55)); wait(0.75, () => { if (this.in && this.perch?.pose === 'sit') w.ui.fade(true); }); wait(1.2, () => { if (this.in && this.perch?.pose === 'sit') this.squish.open(); w.ui.fade(false); }); }, { x: NOOK[0], z: NOOK[1], y: 1.05 });
     add(SEER.x, SEER.z, 1.15, '占卜', () => this.seer.sit(), { y: 1.45, pri: 0.05 });
     return L.sort((a, b) => a.d - b.d).slice(0, 1);
   }
@@ -164,6 +169,7 @@ export class House {
     this.food = Math.max(0, (this.food || 0) - dt); for (const f of this.tank) { const k = t * f.s + f.o, m = f.m, z = this.food ? 1 + Math.sin(k * 5) * 0.2 : 1 + Math.sin(k) * 0.62, y = this.food ? 1.3 + Math.sin(k * 7) * 0.05 : f.y + Math.sin(k * 1.7) * 0.05, dz = z - m.position.z; m.position.set(f.x + Math.sin(k * 1.3) * 0.08, damp(m.position.y || y, y, 4, dt), z); if (Math.abs(dz) > 1e-4) m.rotation.y = dampAngle(m.rotation.y, dz > 0 ? 0 : Math.PI, 6, dt) + Math.sin(t * 9 + f.o) * 0.05; }
   }
   update(dt) {
+    if (this.squish?.on) { this.squish.update(dt); return ambience(dt, { night: U.uNight.value, focus: true, quiet: true }); }
     const w = this.w, P = w.player, K = w.keys, h = st.S.home, B = w.bear, n = U.uNight.value, t = U.uTime.value, o = w.orb; this.t += dt; let locked = w.ui.modal || this.going || this.zz || (w.busy = Math.max(0, (w.busy || 0) - dt)) > 0;
     let ix = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0) + w.stick.x, iz = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0) + w.stick.y, wx = 0, wz = 0, mag = Math.min(1, Math.hypot(ix, iz)); if (locked) mag = 0; if (this.perch && !this.hop && !locked && (mag > 0.08 || w.moveTo)) this.getOff(); if (this.hop) { locked = true; mag = 0; const j = this.hop; j.t = Math.min(1, j.t + dt * 2.1); const e = j.t * j.t * (3 - 2 * j.t); P.p.lerpVectors(j.a, j.b, e); P.p.y += Math.sin(j.t * Math.PI) * 0.34; P.yaw = j.y0 + Math.atan2(Math.sin(j.y1 - j.y0), Math.cos(j.y1 - j.y0)) * Math.min(1, e * 1.5); P.sp = 0; if (j.t > 0.45 && !j.off && !j.p) { j.p = 1; P.a.play(this.perch.pose); } if (j.t >= 1) { this.hop = null; sfx('land'); if (j.off) { this.perch = null; this.sit = false; } } }
     if (this.perch) mag = 0; if (mag > 0.08) { w.moveTo = null; if (this.lie) this.up(); this.sit = false; const c = Math.cos(o.yaw), s = Math.sin(o.yaw), l = Math.hypot(ix, iz); wx = (ix * c + iz * s) / l; wz = (-ix * s + iz * c) / l; if (P.a.pose !== 'idle') P.a.play('idle'); } else if (w.moveTo && !locked && !this.lie && !this.perch) { const dx = w.moveTo.x - P.p.x, dz = w.moveTo.z - P.p.z, d = Math.hypot(dx, dz); w.moveTo.t += dt; if (d < 0.15 || w.moveTo.t > 4) w.moveTo = null; else { wx = dx / d; wz = dz / d; mag = 1; if (P.a.pose !== 'idle') P.a.play('idle'); this.sit = false; } }
