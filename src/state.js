@@ -1,5 +1,5 @@
 import { bus, uid, dayKey, pick } from './util.js';
-import { REGIONS, addLand } from './terrain.js';
+import { REGIONS, addLand, moveIsle, MAP } from './terrain.js';
 import { fixLook, coatOf } from './outfit.js';
 import { ISLES, unpack, pack } from './isles.js';
 
@@ -13,13 +13,13 @@ export const TREES = { oak: 0, amber: 4, pine: 4, palm: 5, ginkgo: 6, sakura: 8,
 export const LAND_COST = [20, 35, 55, 80, 110, 150, 190, 240, 300, 360, 430, 500];
 const KEY = 'taskisland.v3';
 const fresh = () => ({
-  v: 3, name: '', coat: 0, look: null, bearLook: [0, 0, 0, 0, 0, 1], home: { light: true, lamp: false, door: false, curtain: true, fire: true }, fish: {}, dex: {}, rod: 0, bait: 0, baits: [0, 0, 0, 0, 0], tasks: [], habits: [{ id: 'h1', title: '一直滑手機', hits: 0 }, { id: 'h2', title: '熬夜', hits: 0 }], stars: [], falling: [], log: [], light: 0, seenLevel: 1, spent: 0,
+  v: 3, map: MAP, best: {}, name: '', coat: 0, look: null, bearLook: [0, 0, 0, 0, 0, 1], home: { light: true, lamp: false, door: false, curtain: true, fire: true }, fish: {}, dex: {}, rod: 0, bait: 0, baits: [0, 0, 0, 0, 0], tasks: [], habits: [{ id: 'h1', title: '一直滑手機', hits: 0 }, { id: 'h2', title: '熬夜', hits: 0 }], stars: [], falling: [], log: [], light: 0, seenLevel: 1, spent: 0,
   buildings: [{ id: 'jar', type: 'jar', x: 0, z: 0, rot: 0, tier: 1, light: 0 }, { id: 'board', type: 'board', x: -4.6, z: -1.6, rot: 0.55, tier: 1, light: 0 }],
   bag: { apple: 0, flower: 0, shell: 0 }, bear: { full: 60, bond: 0, happy: 70 }, bonds: {}, focusMin: 0, cut: [], reg: 0, motto: '', friends: [], own: ['summer', 'clear', 'oak'], season: 'summer', sky: 'clear', lands: [], planted: [], gifts: {}, clouds: 0, quest: 0, used: {}, ups: [], daily: { d: '', list: [] }, login: { d: '', n: 0 }, share: true, tod: 8.6, last: Date.now(), settings: { sound: true, music: true, quality: 'auto', time: 'flow' }, greeted: '',
 });
 export let S = fresh();
 export function load() {
-  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 3) { const f = fresh(); S = { ...f, ...r, bag: { ...f.bag, ...r.bag }, bear: { ...f.bear, ...r.bear }, home: { ...f.home, ...r.home }, settings: { ...f.settings, ...r.settings } }; } } catch { /* 壞掉的存檔就重新開始 */ }
+  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 3) { const f = fresh(); S = { ...f, ...r, bag: { ...f.bag, ...r.bag }, bear: { ...f.bear, ...r.bear }, home: { ...f.home, ...r.home }, settings: { ...f.settings, ...r.settings } }; if (r.map !== MAP) { moveIsle(S); S.map = MAP; } } } catch { /* 壞掉的存檔就重新開始 */ }
   S.look = fixLook(S.look, S.coat); goVisit();
   newDay();
   const h = (Date.now() - (S.last || Date.now())) / 36e5; S.bear.full = Math.max(8, S.bear.full - h * 3);

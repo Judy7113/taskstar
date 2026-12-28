@@ -1,15 +1,17 @@
 /* 別人的島：把「這座島長怎樣」壓成一小段陣列放進名片碼，讀的時候每一格都檢查 */
 import { BLUEPRINTS } from './blueprints.js';
 import './extras.js';
+import { moveIsle, MAP } from './terrain.js';
 export const TYPES = ['jar', 'board', 'campfire', 'cottage', 'lamp', 'garden', 'windmill', 'fountain', 'swing', 'observatory', 'path', 'fence', 'shroom', 'bench', 'hammock', 'chime', 'tramp', 'bubbler', 'oven', 'spa', 'slide', 'carousel', 'beacon', 'firework', 'gate'];
 const SE = ['summer', 'spring', 'autumn', 'winter'], SK = ['clear', 'snow', 'bow', 'met', 'aur'], TR = ['oak', 'amber', 'pine', 'palm', 'ginkgo', 'sakura', 'star'], LA = ['meadow', 'sand', 'hill', 'flower'];
 const r10 = (v) => Math.round(v * 10), rr = (v) => Math.round(((v % 6.2832) + 6.2832) % 6.2832 * 10);
-export const pack = (S) => [S.seenLevel, SE.indexOf(S.season), SK.indexOf(S.sky), S.buildings.filter((b) => b.tier > 0 && TYPES.includes(b.type)).slice(0, 90).map((b) => [TYPES.indexOf(b.type), r10(b.x), r10(b.z), rr(b.rot), b.tier]), S.planted.map((t) => [TR.indexOf(t.sp), r10(t.x), r10(t.z)]), S.lands.map((l) => [l.slot, LA.indexOf(l.kind)])];
+export const pack = (S) => [S.seenLevel, SE.indexOf(S.season), SK.indexOf(S.sky), S.buildings.filter((b) => b.tier > 0 && TYPES.includes(b.type)).slice(0, 90).map((b) => [TYPES.indexOf(b.type), r10(b.x), r10(b.z), rr(b.rot), b.tier]), S.planted.map((t) => [TR.indexOf(t.sp), r10(t.x), r10(t.z)]), S.lands.map((l) => [l.slot, LA.indexOf(l.kind)]), MAP];
 export function unpack(a) {
   if (!Array.isArray(a)) return {}; const arr = (v, n) => (Array.isArray(v) ? v.slice(0, n).filter(Array.isArray) : []), num = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+v) || 0)), at = (l, i) => l[num(i, 0, l.length - 1)];
   const lands = [], used = new Set(); for (const l of arr(a[5], 12)) { const slot = num(l[0], 0, 11); if (!used.has(slot)) { used.add(slot); lands.push({ slot, kind: at(LA, l[1]) }); } }
-  const b = arr(a[3], 90).map((q, i) => ({ id: 'v' + i, type: at(TYPES, q[0]), x: num(q[1], -750, 750) / 10, z: num(q[2], -750, 750) / 10, rot: num(q[3], 0, 63) / 10, tier: num(q[4], 1, BLUEPRINTS[at(TYPES, q[0])].cost.length), light: 0 })), jar = b.find((q) => q.type === 'jar'); if (jar) jar.id = 'jar'; else b.unshift({ id: 'jar', type: 'jar', x: 0, z: 0, rot: 0, tier: 1, light: 0 });
-  return { seenLevel: num(a[0], 1, 15), season: at(SE, a[1]), sky: at(SK, a[2]), buildings: b, planted: arr(a[4], 60).map((t, i) => ({ sp: at(TR, t[0]), x: num(t[1], -750, 750) / 10, z: num(t[2], -750, 750) / 10, s: 0.9 + (i * 7 % 5) * 0.07, rot: i })), lands };
+  const b = arr(a[3], 90).map((q, i) => ({ id: 'v' + i, type: at(TYPES, q[0]), x: num(q[1], -1080, 1080) / 10, z: num(q[2], -1080, 1080) / 10, rot: num(q[3], 0, 63) / 10, tier: num(q[4], 1, BLUEPRINTS[at(TYPES, q[0])].cost.length), light: 0 })), jar = b.find((q) => q.type === 'jar'); if (jar) jar.id = 'jar'; else b.unshift({ id: 'jar', type: 'jar', x: 0, z: 0, rot: 0, tier: 1, light: 0 });
+  const isle = { seenLevel: num(a[0], 1, 15), season: at(SE, a[1]), sky: at(SK, a[2]), buildings: b, planted: arr(a[4], 60).map((t, i) => ({ sp: at(TR, t[0]), x: num(t[1], -1080, 1080) / 10, z: num(t[2], -1080, 1080) / 10, s: 0.9 + (i * 7 % 5) * 0.07, rot: i })), lands };
+  return a[6] === MAP ? isle : moveIsle(isle);
 }
 const B = (l) => [['jar', 0, 0, 0, 2], ['board', -4.6, -1.6, 0.55, 1], ...l].map(([type, x, z, rot, tier], i) => ({ id: type === 'jar' ? 'jar' : 'n' + i, type, x, z, rot, tier, light: 0 }));
 const T = (sp, l) => l.map(([x, z], i) => ({ sp, x, z, s: 0.95 + (i % 4) * 0.08, rot: i * 1.3 }));

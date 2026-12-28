@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BLUEPRINTS, partsOf, MATS, HOLO, merged } from './blueprints.js';
-import { heightAt, REGIONS } from './terrain.js';
+import { heightAt, zoned, REGIONS } from './terrain.js';
 import { S, save } from './state.js';
 import { tween, backOut, uid, clamp, smooth, U, bus } from './util.js';
 import { makeFlame } from './fx.js';
@@ -12,6 +12,13 @@ const local = (b, x, z) => { const c = Math.cos(b.rot), s = Math.sin(b.rot); ret
 const overlap = (a, sa, b, sb, gap) => { const ax = (r) => [[Math.cos(r), -Math.sin(r)], [Math.sin(r), Math.cos(r)]], A = ax(a.rot), B = ax(b.rot), dx = b.x - a.x, dz = b.z - a.z, ext = (X, s, n) => s[0] * Math.abs(X[0][0] * n[0] + X[0][1] * n[1]) + s[1] * Math.abs(X[1][0] * n[0] + X[1][1] * n[1]); return [...A, ...B].every((n) => Math.abs(dx * n[0] + dz * n[1]) < ext(A, sa, n) + ext(B, sb, n) + gap); };
 export class Builder {
   constructor(w) { this.w = w; this.items = new Map(); this.ghost = null; this.smokeT = 0; }
+  /* 地圖變大以後，跟著島搬家的東西可能壓到小遊戲場地或掉進水裡：在附近重新找一塊空地 */
+  static settleOld(B, trees) {
+    const done = [], spin = (x, z, ok) => { for (let r = 0; r < 16; r += 0.75) for (let i = 0, n = r ? 14 : 1; i < n; i++) { const a = i / n * Math.PI * 2, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (ok(X, Z)) return [X, Z]; } return [x, z]; };
+    const flat = (x, z, q, hi) => { let lo = 99, up = -99; for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { const h = heightAt(x + u * q, z + v * q); lo = Math.min(lo, h); up = Math.max(up, h); } return lo > 0.8 && up - lo < hi; };
+    for (const d of [...B].sort((a, b) => !!a.moved - !!b.moved)) { const s = BLUEPRINTS[d.type].size, q = Math.max(...s); if (d.moved) { [d.x, d.z] = spin(d.x, d.z, (x, z) => flat(x, z, q * 0.8, BLUEPRINTS[d.type].deco ? 1 : 1.5) && !zoned(x, z, q * 0.7) && !done.some((o) => overlap({ x, z, rot: d.rot }, s, o, BLUEPRINTS[o.type].size, 0.1))).map((n) => Math.round(n * 20) / 20); if (d.h !== undefined) d.h = heightAt(d.x, d.z); delete d.moved; } done.push(d); }
+    for (const t of trees) if (t.moved) { [t.x, t.z] = spin(t.x, t.z, (x, z) => heightAt(x, z) > 0.9 && !zoned(x, z, 0.9) && !done.some((o) => Math.hypot(o.x - x, o.z - z) < Math.max(...BLUEPRINTS[o.type].size) + 0.6)); delete t.moved; }
+  }
   loadAll() { for (const d of S.buildings) this.make(d); }
   static pad(d) { const bp = BLUEPRINTS[d.type]; if (bp.deco || d.h === undefined) return null; return { x: d.x, z: d.z, r: Math.max(...bp.size), h: d.h }; }
   world(d, x, z, y = 0) { const [a, b] = local(d, x, z); return new THREE.Vector3(a, d.y + y, b); }
@@ -46,7 +53,7 @@ export class Builder {
   rotate(d = 1) { if (!this.ghost) return; this.ghost.rot += d * Math.PI / 4; sfx('ui'); this.check(); }
   check() {
     const G = this.ghost, [a, b] = G.bp.size; let lo = 99, hi = -99, why = ''; const d = { x: G.x, z: G.z, rot: G.rot }; for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { const [x, z] = local(d, u * a, v * b), h = heightAt(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); }
-    const F = this.w.flora; if (lo < (G.bp.deco ? 0.45 : 0.8)) why = '太靠近海邊了'; else if (this.w.pier.near(G.x, G.z, Math.max(a, b) * 0.8)) why = '會擋到木棧橋'; else if (hi - lo > (G.bp.deco ? 0.8 : 1.25)) why = '這裡太斜了'; else for (const o of this.items.values()) { if (o === G.moving) continue; const deco = o.bp.deco && G.bp.deco; if (overlap(G, G.bp.size, o.d, o.bp.size, deco ? -0.12 : 0.15)) { why = '會跟「' + o.bp.name + '」疊在一起'; break; } }
+    const F = this.w.flora; if (lo < (G.bp.deco ? 0.45 : 0.8)) why = '太靠近海邊了'; else if (this.w.pier.near(G.x, G.z, Math.max(a, b) * 0.8)) why = '會擋到木棧橋'; else if (zoned(G.x, G.z, Math.max(a, b) * 0.7)) why = '這塊是風景和小遊戲的場地'; else if (hi - lo > (G.bp.deco ? 0.8 : 1.25)) why = '這裡太斜了'; else for (const o of this.items.values()) { if (o === G.moving) continue; const deco = o.bp.deco && G.bp.deco; if (overlap(G, G.bp.size, o.d, o.bp.size, deco ? -0.12 : 0.15)) { why = '會跟「' + o.bp.name + '」疊在一起'; break; } }
     if (!why && G.bp.tree && !F.free(G.x, G.z, 0.75)) why = '離旁邊的樹太近了'; if (!why && G.bp.tree && S.planted.length >= 60) why = '已經種了 60 棵，先移走幾棵吧';
     G.ok = !why; G.why = why; G.cut = why || G.bp.tree ? [] : F.under(G, G.bp.size, G.bp.deco ? 0 : 0.35); F.preview(G.cut); const y = heightAt(G.x, G.z); G.g.position.set(G.x, y, G.z); G.g.rotation.y = G.rot; const c = G.ok ? '#7fe08a' : '#ff6b5e'; G.pl.material.color.set(c); this.gm.uniforms.uCol.value.set(G.ok ? '#a9f0b4' : '#ff8a7a'); return G.ok;
   }
