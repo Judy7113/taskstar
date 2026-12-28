@@ -22,6 +22,7 @@ import { Fishing } from './fish.js';
 import { Pier } from './pier.js';
 import { Dive } from './dive.js';
 import { Vista } from './vista.js';
+import { Attic } from './attic.js';
 import { Lodge } from './lodge.js';
 import { jarTrim, stopper } from './jartrim.js';
 import { Extras, EXTRA } from './extras.js';
@@ -46,7 +47,7 @@ const GFX = 'taskisland.gfx';
 
 class World {
   constructor() {
-    this.makePlayer = makePlayer; this.hAt = heightAt; this.house = this.cot = new House(this); this.hut = new Lodge(this); this.fishing = new Fishing(this); this.en = new Engine(document.getElementById('view')); this.mode = 'title'; this.keys = {}; this.stick = { x: 0, y: 0 }; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 900); this.focus = v(0, 1, 0); this.camPos = v(0, 9, 26); this.camLook = v(0, 2, 0); this.orb = { yaw: 0.35, pitch: 0.36, dist: 8.2 }; this.movers = []; this.shells = []; this.apples = []; this.idle = 0; this.shake = 0; this.last = performance.now();
+    this.makePlayer = makePlayer; this.hAt = heightAt; this.house = this.cot = new House(this); this.hut = new Lodge(this); this.attic = new Attic(this); this.fishing = new Fishing(this); this.en = new Engine(document.getElementById('view')); this.mode = 'title'; this.keys = {}; this.stick = { x: 0, y: 0 }; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 900); this.focus = v(0, 1, 0); this.camPos = v(0, 9, 26); this.camLook = v(0, 2, 0); this.orb = { yaw: 0.35, pitch: 0.36, dist: 8.2 }; this.movers = []; this.shells = []; this.apples = []; this.idle = 0; this.shake = 0; this.last = performance.now();
   }
   async init() {
     await cloud.boot(); st.load(); const S = st.S; const ui = this.ui = new UI(this);

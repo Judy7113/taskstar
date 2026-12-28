@@ -1,3 +1,4 @@
+import { manor, COST, PERK, smokeTop, walls } from './manor.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -25,8 +26,8 @@ export const HOLO = new THREE.ShaderMaterial({
 });
 
 export class Kit {
-  constructor(seed = 1) { this.parts = []; this.t = 1; this.u = 9; this.g = 'main'; this.pivots = {}; this.r = rng(seed); this.M = new THREE.Matrix4(); }
-  tier(t, u = 9) { this.t = t; this.u = u; return this; }
+  constructor(seed = 1) { this.parts = []; this.t = 1; this.u = 99; this.g = 'main'; this.pivots = {}; this.r = rng(seed); this.M = new THREE.Matrix4(); }
+  tier(t, u = 99) { this.t = t; this.u = u; return this; }
   group(n, pivot) { this.g = n; if (pivot) this.pivots[n] = pivot; return this; }
   add(g, color, p = [0, 0, 0], r = [0, 0, 0], m = 'matte', s = 1) {
     g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k) && !(k === 'color' && color === null)) g.deleteAttribute(k); g.morphAttributes = {};
@@ -34,15 +35,15 @@ export class Kit {
     if (color === null) { this.parts.push({ g, m, tier: this.t, until: this.u, grp: this.g }); return this; } const c = new THREE.Color(color).offsetHSL((this.r() - 0.5) * 0.012, 0, (this.r() - 0.5) * 0.05), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); this.parts.push({ g, m, tier: this.t, until: this.u, grp: this.g }); return this;
   }
-  box(w, h, d, c, p, r, m, b = 0.025) { return this.add(new RoundedBoxGeometry(w, h, d, 2, Math.min(b, w / 2.1, h / 2.1, d / 2.1)), c, p, r, m); }
+  box(w, h, d, c, p, r, m, b = 0.025) { return this.add(this.lite ? (Math.min(w, h, d) < 0.1 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, Math.min(b, w / 2.1, h / 2.1, d / 2.1))) : new RoundedBoxGeometry(w, h, d, 2, Math.min(b, w / 2.1, h / 2.1, d / 2.1)), c, p, r, m); }
   cyl(a, b, h, c, p, r, m, n = 14) { return this.add(new THREE.CylinderGeometry(a, b, h, n), c, p, r, m); }
-  ball(q, c, p, m, s, r) { return this.add(new THREE.SphereGeometry(q, 16, 12), c, p, r, m, s); }
+  ball(q, c, p, m, s, r) { return this.add(this.lite && q < 0.1 ? new THREE.SphereGeometry(q, 8, 6) : new THREE.SphereGeometry(q, 16, 12), c, p, r, m, s); }
   stone(q, c, p, s = [1, 0.7, 1]) { const g = new THREE.IcosahedronGeometry(q, 2), P = g.attributes.position; const o = this.r() * 9; for (let i = 0; i < P.count; i++) { const k = 1 + Math.sin(P.getX(i) / q * 3 + o) * 0.06 + Math.cos(P.getZ(i) / q * 4 + o) * 0.05; P.setXYZ(i, P.getX(i) * k, P.getY(i) * k, P.getZ(i) * k); } g.computeVertexNormals(); return this.add(g, c, p, [0, this.r() * 6, 0], 'matte', s); }
   star(R, p, r, m = 'glow', c = '#ffd95e') { return this.add(starGeo(R), c, p, r, m); }
   lathe(pts, c, p, m, n = 28) { return this.add(new THREE.LatheGeometry(pts.map((q) => new THREE.Vector2(...q)), n), c, p, [0, 0, 0], m); }
   tube(pts, q, c, m = 'matte', seg = 16) { return this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), seg, q, 7), c, [0, 0, 0], [0, 0, 0], m); }
   flower(p, c, h = 0.3) { const g = []; g.push(new THREE.CylinderGeometry(0.012, 0.016, h, 5).translate(0, h / 2, 0)); this.add(g[0], '#6aa64a', p, [0, 0, 0], 'matte'); const pet = []; for (let i = 0; i < 6; i++) pet.push(new THREE.SphereGeometry(0.07, 8, 6).scale(1, 0.4, 0.7).translate(0.075, 0, 0).rotateZ(0.35).rotateY(i / 6 * TAU)); this.add(mergeGeometries(pet), c, [p[0], p[1] + h, p[2]]); return this.ball(0.045, '#ffd257', [p[0], p[1] + h + 0.02, p[2]]); }
-  bush(p, q, c) { const g = [], n = 46; for (let i = 0; i < n; i++) { const y = 1 - (i / n) * 1.6, a = i * 2.4, s = Math.sqrt(Math.max(0, 1 - y * y)); g.push(new THREE.SphereGeometry(q * 0.3, 5, 4).scale(1, 0.35, 0.65).rotateZ(-0.6).rotateY(-a).translate(Math.cos(a) * s * q, y * q * 0.8, Math.sin(a) * s * q)); } return this.add(mergeGeometries(g), c, p); }
+  bush(p, q, c) { const g = [], n = this.lite ? 26 : 46, e = this.lite ? 0.4 : 0.3; for (let i = 0; i < n; i++) { const y = 1 - (i / n) * 1.6, a = i * 2.4, s = Math.sqrt(Math.max(0, 1 - y * y)); g.push((this.lite ? new THREE.OctahedronGeometry(q * e) : new THREE.SphereGeometry(q * e, 5, 4)).scale(1, 0.35, 0.65).rotateZ(-0.6).rotateY(-a).translate(Math.cos(a) * s * q, y * q * 0.8, Math.sin(a) * s * q)); } return this.add(mergeGeometries(g), c, p); }
   /* 兩坡屋頂，一片一片的瓦 */
   roof(w, d, rise, y, c, z = 0, rows = 6, over = 0.35) {
     const L = Math.hypot(d / 2 + over, rise * (1 + over / (d / 2))), a = Math.atan2(rise, d / 2), W = w + over * 1.6, n = Math.round(W / 0.42);
@@ -102,7 +103,7 @@ export const BLUEPRINTS = {
       k.tier(2).box(1.2, 0.09, 0.44, '#ef8f7d', [0, 0.62, 0.01], [0, 0, 0], 'matte', 0.045); for (const s of [1, -1]) k.box(0.34, 0.32, 0.12, '#fff0c9', [s * 0.38, 0.84, -0.14], [-0.3, 0, s * 0.12], 'matte', 0.05); k.group('main'); for (let i = 0; i < 9; i++) k.box(0.3, 0.05, 1.25, i % 2 ? '#fff6e2' : '#ef8f7d', [-1.2 + i * 0.3, 2.62, 0.05], [0.12, 0, 0], 'matte', 0.02).box(0.3, 0.16, 0.03, i % 2 ? '#fff6e2' : '#ef8f7d', [-1.2 + i * 0.3, 2.47, 0.67], [0, 0, 0], 'matte', 0.012);
       k.tier(3); for (const s of [1, -1]) { for (let i = 0; i < 6; i++) k.bush([s * 1.18, 0.35 + i * 0.4, 0.2 - i * 0.03], 0.16, i % 2 ? '#6fa950' : '#8cc062').ball(0.065, i % 2 ? '#c9a5ff' : '#fff', [s * 1.2, 0.5 + i * 0.4, 0.36]); } k.bulbs([-1.25, 2.46, 0.72], [1.25, 2.46, 0.72], 9, 0.22).star(0.16, [0, 2.8, 0.3], [0, 0, 0]);
     } },
-  cottage: { name: '小屋', desc: '回家睡一覺，一睜眼就是早上。屋裡有床、衣櫃、壁爐、水族箱，還有一整面書櫃。', size: [2.3, 2.2], cost: [12, 22, 38], level: 1, verb: '進屋', perk: ['睡覺換時間', '山牆門廊、石砌煙囪，屋裡多了扶手椅和燈串', '圓塔天文台，睡醒撿到 1 顆星'], box: [1.75, 1.45], light: [0, 1.4, 2.2], smoke: [1.02, 5.2, -0.5],
+  cottage: { name: '小屋', desc: '回家睡一覺，一睜眼就是早上。屋裡有床、衣櫃、壁爐、水族箱，還有一整面書櫃。', size: [2.3, 2.2], cost: COST, level: 1, verb: '進屋', perk: PERK, box: [1.75, 1.45], walls, light: [0, 1.4, 2.2], smoke: smokeTop, spin: { balloon: [0, 0.22, 0], halo: [0, 0.5, 0], halo2: [0, -0.32, 0] },
     make(k) {
       const cap = (n) => k.r() * n, RC = ['#94604a', '#a06d54', '#855544', '#a87c62', '#7d5a4a', '#77724f'], WL = '#f3e8d3', TB = '#7a5538', TB2 = '#8f6846', SN = ['#a79f93', '#8f8880', '#b8afa1', '#9b8f82'], st1 = () => SN[Math.floor(k.r() * 4)];
       // 石頭地基、轉角石
@@ -121,15 +122,15 @@ export const BLUEPRINTS = {
       k.tube([[0.86, 1.9, 1.38], [0.9, 2.05, 1.56], [0.9, 1.98, 1.72]], 0.02, '#4a4a50', 'shiny', 10).cyl(0.03, 0.1, 0.08, '#4a4a50', [0.9, 1.93, 1.72], [0, 0, 0], 'shiny', 6).cyl(0.075, 0.06, 0.17, '#ffe3a0', [0.9, 1.81, 1.72], [0, 0, 0], 'glow', 6); k.lathe([[0, 0], [0.15, 0], [0.21, 0.26], [0.23, 0.28], [0.19, 0.27], [0, 0.24]], '#b8674a', [-0.86, 0, 1.72]).bush([-0.86, 0.42, 1.72], 0.2, '#7f9f56'); for (let i = 0; i < 5; i++) k.ball(0.045, i % 2 ? '#f3d9e0' : '#e58a9c', [-0.86 + Math.cos(i * 1.3) * 0.15, 0.5 + (i % 2) * 0.06, 1.72 + Math.sin(i * 1.3) * 0.15]);
       // 二級：山牆門廊、石砌煙囪、花台、爬牆的藤
       k.tier(2); { const g = new THREE.Shape(); g.moveTo(-0.92, 0); g.lineTo(0.92, 0); g.lineTo(0, 1.3); g.lineTo(-0.92, 0); k.add(new THREE.ExtrudeGeometry(g, { depth: 1.0, bevelEnabled: false }), WL, [0, 2.44, 0.92], [0, 0, 0], 'wall'); } shakes(k, { len: 1.72, half: 1.32, rise: 1.66, y: 3.98, rows: 8, cols: 7, cs: RC, yaw: Math.PI / 2, cz: 1.22 }); k.tube([[0, 4.06, 0.1], [0, 4.04, 1.1], [0, 4.1, 2.12]], 0.08, TB, 'wood', 14); for (const s of [1, -1]) k.tube([[0, 4.0, 2.05], [s * 0.4, 3.28, 2.05], [s * 0.86, 2.68, 2.05], [s * 1.34, 2.32, 2.05]], 0.065, TB, 'wood', 14).box(0.15, 2.1, 0.15, TB, [s * 0.95, 1.35, 1.95], [0, 0, 0], 'wood', 0.03).box(0.24, 0.3, 0.24, st1(), [s * 0.95, 0.14, 1.95], [0, 0, 0], 'rock', 0.05).tube([[s * 0.95, 1.85, 1.95], [s * 0.86, 2.15, 1.95], [s * 0.6, 2.36, 1.95]], 0.05, TB2, 'wood', 8); k.box(2.2, 0.15, 0.16, TB, [0, 2.45, 1.95], [0, 0, 0], 'wood', 0.03); pane(k, 0, 3.0, 1.94, 0, 0.36, 0.56, false); for (let i = 0; i < 7; i++) k.box(0.27, 0.07, 0.86, i % 2 ? TB2 : '#a07a55', [-0.84 + i * 0.28, 0.19, 1.86], [0, 0, 0], 'wood', 0.015);
-      for (let i = 0; i < 16; i++) { const y = 2.6 + i * 0.145, w = 0.6 - i * 0.008; for (const s of [1, -1]) k.box(w * (0.38 + cap(0.2)), 0.135, w, st1(), [1.02 + s * w * 0.25, y, -0.5], [0, cap(0.08) - 0.04, 0], 'rock', 0.04); } k.box(0.72, 0.1, 0.72, SN[1], [1.02, 4.95, -0.5], [0, 0, 0], 'rock', 0.03); for (const s of [1, -1]) k.cyl(0.1, 0.12, 0.26, '#b8674a', [1.02 + s * 0.15, 5.1, -0.5], [0, 0, 0], 'matte', 16);
-      for (const s of [1, -1]) { k.box(0.72, 0.17, 0.22, TB2, [s * 1.17, 0.86, 1.52], [0, 0, 0], 'wood', 0.03); for (let i = 0; i < 5; i++) k.bush([s * 1.17 - 0.26 + i * 0.13, 0.97, 1.54], 0.1, i % 2 ? '#7f9f56' : '#93b063').ball(0.045, ['#e58a9c', '#fff3e0', '#e9b44c'][i % 3], [s * 1.17 - 0.26 + i * 0.13, 1.07, 1.6]); }
+      for (let i = 0; i < 16; i++) { const y = 2.6 + i * 0.145, w = 0.6 - i * 0.008; for (const s of [1, -1]) k.box(w * (0.38 + cap(0.2)), 0.135, w, st1(), [1.02 + s * w * 0.25, y, -0.5], [0, cap(0.08) - 0.04, 0], 'rock', 0.04); } k.tier(2, 4).box(0.72, 0.1, 0.72, SN[1], [1.02, 4.95, -0.5], [0, 0, 0], 'rock', 0.03); for (const s of [1, -1]) k.cyl(0.1, 0.12, 0.26, '#b8674a', [1.02 + s * 0.15, 5.1, -0.5], [0, 0, 0], 'matte', 16);
+      k.tier(2); for (const s of [1, -1]) { k.box(0.72, 0.17, 0.22, TB2, [s * 1.17, 0.86, 1.52], [0, 0, 0], 'wood', 0.03); for (let i = 0; i < 5; i++) k.bush([s * 1.17 - 0.26 + i * 0.13, 0.97, 1.54], 0.1, i % 2 ? '#7f9f56' : '#93b063').ball(0.045, ['#e58a9c', '#fff3e0', '#e9b44c'][i % 3], [s * 1.17 - 0.26 + i * 0.13, 1.07, 1.6]); }
       for (let v = 0; v < 3; v++) { const p = []; for (let i = 0; i <= 7; i++) p.push([1.72 + Math.sin(i) * 0.02, 0.1 + i * 0.32, 0.95 - v * 0.28 + Math.sin(i * 1.4 + v) * 0.17]); k.tube(p, 0.018, '#6b5238', 'wood', 20); for (let i = 1; i < 8; i++) k.bush([1.75, p[i][1], p[i][2]], 0.13 + cap(0.06), ['#6f8f4a', '#7f9f56', '#8dab5e'][(i + v) % 3]); }
       // 三級：圓塔天文台
       k.tier(3); const tx = -1.42, tz = -0.45; k.add(new THREE.CylinderGeometry(0.9, 0.98, 4.1, 32, 6), WL, [tx, 2.05, tz], [0, 0, 0], 'wall'); for (let j = 0; j < 4; j++) for (let i = 0; i < 15; i++) { const a = (i + (j % 2) / 2) / 15 * TAU, R = 0.97 - j * 0.012; k.box(0.39, 0.2, 0.16, st1(), [tx + Math.cos(a) * R, 0.12 + j * 0.2, tz + Math.sin(a) * R], [0, -a + Math.PI / 2, 0], 'rock', 0.05); } for (const y of [2.75, 4.08]) k.add(new THREE.TorusGeometry(y > 3 ? 0.95 : 0.94, 0.07, 8, 40).rotateX(Math.PI / 2), TB, [tx, y, tz], [0, 0, 0], 'wood');
       for (const a of [0.15, -1.1, -2.6, 1.5]) pane(k, tx + Math.sin(a) * 0.9, 3.35, tz + Math.cos(a) * 0.9, a, 0.34, 0.74, false); pane(k, tx + Math.sin(-1.2) * 0.94, 1.7, tz + Math.cos(-1.2) * 0.94, -1.2, 0.36, 0.8, false);
-      const SL = ['#5f7285', '#6d8193', '#54667a', '#7a8b98']; for (let j = 0; j < 10; j++) { const t = (j + 0.5) / 10, R = 1.24 * (t * 0.72 + 0.28 * t * t), y = 5.95 - 1.95 * (0.35 * t + 0.65 * (1 - (1 - t) ** 1.6)), n = Math.max(5, Math.round(R * 17)), L = []; for (let i = 0; i < n; i++) { const a = (i + (j % 2) / 2) / n * TAU, g = new THREE.BoxGeometry(TAU * R / n * 1.04, 0.035, 0.34); tint(g, SL[Math.floor(k.r() * 4)], k.r); g.rotateX(0.98 - t * 0.42).rotateY(-a + Math.PI / 2).translate(Math.cos(a) * R, y, Math.sin(a) * R); L.push(g); } k.add(mergeGeometries(L), null, [tx, 0, tz], [0, 0, 0], 'matte'); } k.cyl(0.02, 0.035, 0.5, '#c79a4a', [tx, 6.15, tz], [0, 0, 0], 'shiny').ball(0.075, '#c79a4a', [tx, 6.02, tz], 'shiny').star(0.17, [tx, 6.52, tz], [0, 0, 0]);
-      k.cyl(0.07, 0.09, 0.8, '#c79a4a', [tx - 0.62, 3.62, tz + 0.98], [0.95, -0.5, 0], 'shiny', 18).cyl(0.1, 0.1, 0.07, '#8a6a34', [tx - 0.79, 3.86, tz + 1.27], [0.95, -0.5, 0], 'shiny', 18); k.bulbs([-0.95, 2.4, 2.04], [0.95, 2.4, 2.04], 8, 0.16);
-    } },
+      k.tier(3, 8); const SL = ['#5f7285', '#6d8193', '#54667a', '#7a8b98']; for (let j = 0; j < 10; j++) { const t = (j + 0.5) / 10, R = 1.24 * (t * 0.72 + 0.28 * t * t), y = 5.95 - 1.95 * (0.35 * t + 0.65 * (1 - (1 - t) ** 1.6)), n = Math.max(5, Math.round(R * 17)), L = []; for (let i = 0; i < n; i++) { const a = (i + (j % 2) / 2) / n * TAU, g = new THREE.BoxGeometry(TAU * R / n * 1.04, 0.035, 0.34); tint(g, SL[Math.floor(k.r() * 4)], k.r); g.rotateX(0.98 - t * 0.42).rotateY(-a + Math.PI / 2).translate(Math.cos(a) * R, y, Math.sin(a) * R); L.push(g); } k.add(mergeGeometries(L), null, [tx, 0, tz], [0, 0, 0], 'matte'); } k.cyl(0.02, 0.035, 0.5, '#c79a4a', [tx, 6.15, tz], [0, 0, 0], 'shiny').ball(0.075, '#c79a4a', [tx, 6.02, tz], 'shiny').star(0.17, [tx, 6.52, tz], [0, 0, 0]);
+      k.cyl(0.07, 0.09, 0.8, '#c79a4a', [tx - 0.62, 3.62, tz + 0.98], [0.95, -0.5, 0], 'shiny', 18).cyl(0.1, 0.1, 0.07, '#8a6a34', [tx - 0.79, 3.86, tz + 1.27], [0.95, -0.5, 0], 'shiny', 18); k.bulbs([-0.95, 2.4, 2.04], [0.95, 2.4, 2.04], 8, 0.16); 
+    }, more: (k, t) => manor(k, t, { shakes, pane, tint }) },
   windmill: { name: '收星風車', desc: '風吹過就會攢下星塵，過一陣子來收。', size: [1.5, 1.5], cost: [14, 26, 44], level: 3, verb: '收星塵', perk: ['每 8 小時 1 顆星', '每 5 小時 1 顆星', '每 3 小時 1 顆星'], col: 1.15, light: [0, 1.6, 1.4],
     make(k) {
       for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; k.box(0.62, 0.34, 0.35, i % 2 ? ST : ST2, [Math.cos(a) * 1.08, 0.15, Math.sin(a) * 1.08], [0, -a + Math.PI / 2, 0], 'matte', 0.07); } for (let j = 0; j < 8; j++) { const R = 1.0 - j * 0.055, n = 10; for (let i = 0; i < n; i++) { const a = (i + (j % 2) / 2) / n * TAU; k.box(TAU * R / n * 1.03, 0.42, 0.13, j % 3 === 2 ? '#f3dcb8' : CR, [Math.cos(a) * R, 0.5 + j * 0.4, Math.sin(a) * R], [-0.13, -a + Math.PI / 2, 0], 'matte', 0.035); } } k.box(0.7, 1.2, 0.1, '#4f8f8a', [0, 0.85, 1.0], [-0.13, 0, 0]).window([0, 2.35, 0.78], [-0.13, 0, 0], 0.42, 0.42).add(new THREE.ConeGeometry(0.92, 0.95, 18), '#5f78c9', [0, 4.05, 0]).cyl(0.09, 0.09, 0.6, W2, [0, 3.35, 0.72], [Math.PI / 2, 0, 0]);
@@ -158,12 +159,15 @@ for (const [k, n, d] of [['oak', '蘋果樹', '會結蘋果，秋天會轉紅。
 for (const [id, b] of Object.entries(BLUEPRINTS)) b.id = id;
 
 const cache = {};
-export function partsOf(id) {
-  if (!cache[id]) { const k = new Kit(id.length * 7 + id.charCodeAt(0)); BLUEPRINTS[id].make(k); k.parts.forEach((p) => { p.g.computeBoundingSphere(); p.c = p.g.boundingSphere.center.clone(); }); cache[id] = { parts: k.parts, pivots: k.pivots }; }
-  return cache[id];
+/* upto：需要第幾級的零件。有 more 的建築一級一級補，其他的一次做完 */
+export function partsOf(id, upto = 99) {
+  const B = BLUEPRINTS[id], measure = (l) => l.forEach((p) => { p.g.computeBoundingSphere(); p.c = p.g.boundingSphere.center.clone(); });
+  if (!cache[id]) { const k = new Kit(id.length * 7 + id.charCodeAt(0)); B.make(k); measure(k.parts); cache[id] = { k, parts: k.parts, pivots: k.pivots, top: 3 }; }
+  const c = cache[id]; if (B.more) for (upto = Math.min(upto, B.cost.length); c.top < upto;) { const n = c.parts.length; c.k.group('main').lite = true; B.more(c.k, ++c.top); measure(c.parts.slice(n)); }
+  return c;
 }
 export function merged(id, tier) { // 指定階段的完成樣貌，依群組與材質合併
-  const { parts, pivots } = partsOf(id), out = [], by = {};
+  const { parts, pivots } = partsOf(id, tier), out = [], by = {};
   for (const p of parts) if (p.tier <= tier && p.until > tier) (by[p.grp + '|' + p.m] ||= []).push(p.g);
   for (const k in by) { const [grp, m] = k.split('|'); out.push({ grp, m, g: mergeGeometries(by[k]), pivot: pivots[grp] }); }
   return out;
