@@ -121,6 +121,7 @@ export const ROW = { k: 0, d: 0 };
 POSES.row = () => ({ ...POSES.sit(0), lx: -1.3 - ROW.k * 0.42, rx: -1.3 - ROW.k * 0.42, lz: 0.02 - ROW.k * 0.12, rz: 0.02 - ROW.k * 0.12, lean: 0.12 - ROW.k * 0.3, hx: -0.06 + ROW.k * 0.12, open: ROW.d > 0.5 ? 0.45 : 0, brow: ROW.d * 0.12 });
 POSES.bow1 = (t) => ({ ...POSES.sit(t), rx: -1.9, rz: 0.05, lx: 0.2, lz: 0.4, hx: -0.12, open: 0.7, lean: 0.12 });
 POSES.perch = (t) => ({ y: -0.3, Lx: -0.78 + sin(t * 1.9) * 0.2, Rx: -0.78 - sin(t * 1.9) * 0.2, Lz: 0.06, Rz: 0.06, lx: 0.22, rx: 0.22, lz: 0.34, rz: 0.34, hy: sin(t * 0.42) * 0.6, hx: -0.06, hz: sin(t * 0.7) * 0.05, sq: 1 + sin(t * 1.7) * 0.01 });
+POSES.seer = (t) => ({ ...POSES.sit(t), lx: -1.15 + sin(t * 1.4) * 0.12, rx: -1.15 - sin(t * 1.4) * 0.12, lz: 0.2 + sin(t * 1.1) * 0.12, rz: 0.2 + sin(t * 1.1) * 0.12, hx: 0.1, hz: sin(t * 0.8) * 0.06 });
 POSES.sip = (t) => { const u = clamp(sin(t * 1.3) * 2); return { ...POSES.sit(t), lx: -1.0 - u * 0.75, rx: -1.0 - u * 0.75, lz: -0.3, rz: -0.3, hx: 0.12 - u * 0.2, eye: u > 0.5 ? 0.03 : 1 }; };
 
 export class Actor {
