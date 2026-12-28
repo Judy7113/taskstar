@@ -57,10 +57,15 @@ export function newDay() { const today = dayKey(); for (const t of S.tasks) if (
 export function checkIn() { const t = dayKey(), y = new Date(); y.setDate(y.getDate() - 1); if (S.login.d === t) return null; const n = S.login.d === dayKey(y) ? S.login.n + 1 : 1; S.login = { d: t, n }; save(); return { n, stars: n >= 3 ? 2 : 1 }; }
 export function addTask({ title, kind = 'life', size = 1, daily = false, steps = [] }) { const t = { id: uid(), title, kind, size, daily, steps: steps.map((s) => ({ t: s, done: false })), done: null, at: Date.now(), count: 0 }; S.tasks.unshift(t); save(); bus.emit('tasks'); return t; }
 export function completeTask(id, { note = '', photo = '', pub, up } = {}) {
-  const t = S.tasks.find((x) => x.id === id); if (!t || t.done) return null; t.done = dayKey(); t.count++;
+  const t = S.tasks.find((x) => x.id === id); if (!t || t.done) return null; const lv = levelOf(); t.done = dayKey(); t.count++;
   const n = SIZES[t.size].stars + Math.min(2, t.steps.length > 2 ? 1 : 0), memo = { t: t.title, d: Date.now(), k: t.kind };
   const list = Array.from({ length: n }, () => mkStar(t.kind, memo)); S.log.push({ d: Date.now(), t: t.title, k: t.kind, n, type: 'task', id: t.id, ...(note && { note }), ...(photo && { photo }), ...(pub === 0 && { pub }), ...(up === 0 && (note || photo) && { up }) }); if (S.log.length > 1500) S.log.shift();
-  S.bear.happy = Math.min(100, S.bear.happy + 6); if (S.clouds > 0) S.clouds--; deposit(list); save(); bus.emit('tasks'); return { t, n };
+  S.bear.happy = Math.min(100, S.bear.happy + 6); if (S.clouds > 0) S.clouds--; deposit(list); save(); bus.emit('tasks'); return { t, n, list, lv, l: S.log.at(-1) };
+}
+/* 按錯了：星星還沒用掉、也還沒升級，就可以整件退回去 */
+export function undoTask({ t, list, lv, l }) {
+  if (levelOf() !== lv || !t.done || list.some((s) => !S.stars.includes(s))) return false;
+  S.stars = S.stars.filter((s) => !list.includes(s)); for (const s of list) S.light -= TIERS[s.tier - 1].v; t.done = null; t.count--; S.log = S.log.filter((q) => q !== l); save(); bus.emit('tasks'); bus.emit('stars'); bus.emit('light'); return true;
 }
 /* 做完任務、專心、收星塵：星星直接進瓶子，畫面上再演一段飛進去的動畫，中途關掉網頁也不會少 */
 export function deposit(list) { S.stars.push(...list); for (const s of list) S.light += TIERS[s.tier - 1].v; bus.emit('fly', list); save(); bus.emit('stars'); bus.emit('light'); }
