@@ -9,8 +9,9 @@ import { dayKey } from './util.js';
 export const THINGS = {
   apple: ['蘋果', '顆', '搖一搖結了果子的樹'], flower: ['花', '朵', '幫花圃澆水'], shell: ['貝殼', '個', '沿著沙灘走走'], pearl: ['珍珠', '顆', '潛到海底，打開大貝殼'],
   acorn: ['橡果', '顆', '搖一搖葉子茂密的大樹'], cone: ['松果', '顆', '搖一搖森林裡的針葉樹', 'forest'], coconut: ['椰子', '顆', '搖一搖海灣的椰子樹', 'beach'], ginkgo: ['銀杏葉', '片', '搖一搖銀杏樹'], maple: ['楓葉', '片', '搖一搖紅葉樹', 'maple'], petal: ['櫻花瓣', '片', '搖一搖櫻花樹', 'bloom'], starleaf: ['藍星葉', '片', '搖一搖會發光的藍樹', 'atoll'],
+  honey: ['蜂蜜', '罐', '每天去薰衣草丘看看蜂箱', 'laven'], bleaf: ['竹葉', '片', '搖一搖竹子', 'bamboo'], catkin: ['柳條', '枝', '搖一搖水邊的柳樹', 'marsh'],
 };
-export const FROM = { oak: 'acorn', pine: 'cone', palm: 'coconut', ginkgo: 'ginkgo', amber: 'maple', sakura: 'petal', star: 'starleaf' };
+export const FROM = { oak: 'acorn', pine: 'cone', palm: 'coconut', ginkgo: 'ginkgo', amber: 'maple', sakura: 'petal', star: 'starleaf', cypress: 'cone', bamboo: 'bleaf', willow: 'catkin' };
 const box = (k) => (FID[k] ? st.S.fish : k in st.S.bag ? st.S.bag : (st.S.keep ||= {}));
 export const have = (k) => box(k)[k] || 0;
 export const add = (k, n = 1) => { box(k)[k] = have(k) + n; save(); };
@@ -35,7 +36,7 @@ export const ASK = {
 };
 /* 感情越好，能一起做的事越多 */
 export const LEVELS = [['five', '擊掌'], ['dance', '一起跳舞'], ['hug', '抱一下'], ['walk', '一起走走'], ['gift', '收他今天的小禮物']];
-export const GIFT = { home: 'flower', forest: 'cone', beach: 'coconut', high: 'acorn', bloom: 'petal', dande: 'flower', crescent: 'shell', maple: 'maple', spruce: 'cone', atoll: 'starleaf' };
+export const GIFT = { home: 'flower', forest: 'cone', beach: 'coconut', high: 'acorn', bloom: 'petal', dande: 'flower', crescent: 'shell', maple: 'maple', spruce: 'cone', atoll: 'starleaf', laven: 'honey', ember: 'acorn', bamboo: 'bleaf', marsh: 'catkin' };
 const pal = (id) => ((st.S.pals ||= {})[id] ||= { n: 0 });
 export const level = (id) => st.S.pals?.[id]?.n || 0;
 export const wish = (id) => ASK[id][level(id)] || null;

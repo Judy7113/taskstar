@@ -15,6 +15,11 @@ export const REGIONS = [
   { id: 'maple', kind: 'maple', name: '楓紅山谷', x: -63, z: -30, r: 17.5, h: 3.5, rough: 0.8, level: 8, link: 'forest', zones: [[8.4, 4.2, 3.8, 3.2], [0, 0, 4.4], [-8.6, -3.4, 2.6, 3.6]], tint: ['#b39a4a', 0.75], climate: 'autumn' },
   { id: 'spruce', kind: 'spruce', name: '雲杉高嶺', x: 29, z: -64, r: 18, h: 5.2, rough: 0.8, level: 9, link: 'high', zones: [[-2, 4, 4.6, 6.2], [7.4, -3.6, 3.4, 6.4], [-7.6, -4.6, 3.6, 5.9]], tint: ['#8aa08e', 0.8], climate: 'winter' },
   { id: 'atoll', kind: 'atoll', name: '星光環礁', x: -47, z: 51, r: 17, h: 1.7, rough: 0.35, level: 10, link: 'bloom', zones: [[10.4, -3.4, 2.4, 1.5], ...[0, 1, 2, 3, 4].map((i) => { const a = 0.35 + i / 5 * Math.PI * 2; return [Math.cos(a) * 8.6, Math.sin(a) * 8.6, 1.3, 1.35]; })], tint: ['#6cae96', 0.85, '#eadff0'] },
+  // 外圈的遠洋群島
+  { id: 'laven', kind: 'laven', name: '薰衣草丘', x: 101, z: 8, r: 17.5, h: 2.5, rough: 0.35, level: 11, link: 'dande', zones: [[0, 5, 3.4, 2.5], [-6.6, -4.4, 3.8, 3], [6.8, -5.2, 2.5, 2.7]], tint: ['#a3ab66', 0.8] },
+  { id: 'ember', kind: 'ember', name: '溫泉火山', x: 63, z: -76, r: 18, h: 2.6, rough: 0.4, level: 12, link: 'spruce', zones: [[0.5, 7.4, 3.4, 2.5], [9, 0.6, 3.2], [-8.6, 5.2, 3], [-2.5, -4.5, 5], [6.6, -7.2, 2.4]], tint: ['#77705f', 0.9, '#6f665f'] },
+  { id: 'bamboo', kind: 'bamboo', name: '青竹谷', x: -60, z: -68, r: 17.5, h: 2.8, rough: 0.6, level: 13, link: 'maple', zones: [[2.2, 7, 3.7, 2.6], [-6.4, -3.8, 3.2, 3.2], [6.6, -5.6, 2.8, 3], [9.4, 7.6, 2.8, 2.3]], tint: ['#6f9a52', 0.85] },
+  { id: 'marsh', kind: 'marsh', name: '睡蓮濕地', x: -90, z: 68, r: 18, h: 1.95, rough: 0.25, level: 14, link: 'atoll', zones: [[11.8, -5.2, 2.6, 1.7]], tint: ['#7fae62', 0.85, '#cbbd8c'] },
 ];
 for (const r of REGIONS) if (r.link) r.link = REGIONS.find((g) => g.id === r.link);
 /* 可以買的海上空地：四塊挨著家，其他的要等外圍的地區升起 */
@@ -30,7 +35,7 @@ export function moveIsle(S) {
   S.buildings = S.buildings.map(go); S.planted = S.planted.map(go); S.cut = []; return S;
 }
 /* 地標和小遊戲場地：不長樹、不能蓋東西 */
-export const zoned = (x, z, m = 0) => REGIONS.some((g) => g.zones?.some((q) => hyp(x - g.x - q[0], z - g.z - q[1]) < q[2] + m));
+export const zoned = (x, z, m = 0) => REGIONS.some((g) => Math.abs(x - g.x) < g.r * 1.3 + m && Math.abs(z - g.z) < g.r * 1.3 + m && g.zones?.some((q) => hyp(x - g.x - q[0], z - g.z - q[1]) < q[2] + m));
 export const LANDS = { meadow: { name: '草地', h: 1.5, rough: 0.35 }, sand: { name: '沙灘', h: 0.95, rough: 0.2 }, hill: { name: '小山', h: 4.4, rough: 0.9 }, flower: { name: '花田', h: 2, rough: 0.5 } };
 /* 買來的地也有一個小玩具，放在靠外側的角落，中間留給你蓋東西 */
 const out = (r, k, rad, h) => { const a = Math.atan2(r.z - r.link.z, r.x - r.link.x); return [Math.cos(a) * r.r * k, Math.sin(a) * r.r * k, rad, h]; };
@@ -38,14 +43,23 @@ const LAND_ZONE = { meadow: (r) => out(r, 0.36, 2.6, 1.5), sand: (r) => out(r, 0
 export function addLand({ slot, kind }, up = 1) { const s = SLOTS[slot], r = { ...s, ...LANDS[kind], id: 'land' + slot, kind, level: 99, up, land: true, link: REGIONS.find((g) => g.id === (s.link || 'home')), tint: { flower: ['#c8c56a', 0.7], hill: ['#8f9f5e', 0.6], sand: ['#a9c26a', 0.7, '#fbe6bc'], meadow: ['#8fc05c', 0.6] }[kind] }; r.zones = [LAND_ZONE[kind](r)]; REGIONS.push(r); return r; }
 REGIONS.forEach((r) => { r.up = r.level === 1 ? 1 : 0; });
 
-export const HALF = 108, SEG = 432, CELL = (HALF * 2) / SEG, N1 = SEG + 1;
+export const HALF = 144, SEG = 576, CELL = (HALF * 2) / SEG, N1 = SEG + 1;
 const height = new Float32Array(N1 * N1);
 const pads = new Map(); // 建築把地整平
 
 /* 每個地區自己的地形：水塘、溪谷、海灣、潟湖、山丘 */
 const pond = (dx, dz, x, z, r, deep, q) => lerp(q, deep, smooth(r, r * 0.45, hyp(dx - x, dz - z) + noise2(dx * 0.6, dz * 0.6) * 0.35));
+export const brook = (dx, dz) => dx * 0.35 - dz * 0.94 + 0.6 + Math.sin(dx * 0.42) * 1.2; // 青竹谷那條淺溪
 export const creek = (dx, dz) => (dx * 0.81 + dz * 0.586) + Math.sin((dx * 0.586 - dz * 0.81) * 0.3) * 1.3; // 楓谷溪流中線的距離
+/* 溫泉火山的三個池子 [相對 x, 相對 z, 半徑, 水面高度] */
+export const SPA = [[9, 0.6, 2.5, 2.35], [-8.6, 5.2, 2.2, 2.15], [6.6, -7.2, 1.7, 3.0]];
 const SHAPE = {
+  laven: (x, z, s, q) => q + 1.5 * smooth(0.1, 0.7, s) * (0.5 + 0.5 * Math.sin(x * 0.16 + 1.2)),
+  ember: (x, z, s, q) => {
+    const d = hyp(x + 2.5, z + 4.5) + noise2(x * 0.5, z * 0.5) * 0.5, rib = Math.sin(Math.atan2(z + 4.5, x + 2.5) * 9) * 0.28 * smooth(6.8, 4.5, d) * smooth(1.8, 3, d); q += 7.6 * smooth(8.2, 2.3, d) ** 1.5 + rib * 1.4; q = lerp(q, 7.6, smooth(2.6, 1.5, d));
+    for (const p of SPA) { const e = hyp(x - p[0], z - p[1]) + noise2(x * 0.9, z * 0.9) * 0.18; if (e < p[2] + 1.7) { q = lerp(q, p[3] + 0.16, smooth(p[2] + 1.7, p[2] + 0.35, e)); q = lerp(q, p[3] - 0.5, smooth(p[2] + 0.12, p[2] - 0.55, e)); } } return q; },
+  bamboo: (x, z, s, q) => Math.min(q, lerp(-0.4, Math.max(q, -0.4), smooth(0.5, 3, Math.abs(brook(x, z))))),
+  marsh: (x, z, s, q) => { const d = hyp(x, z) + noise2(x * 0.4, z * 0.4) * 0.9, k = Math.sin(x * 0.9 + Math.sin(z * 0.7) * 1.6) * Math.sin(z * 0.8 + 1.3); return lerp(q, d > 7 && k > 0.45 && Math.abs(z + 5.2) > 3.4 ? 0.2 : -1, smooth(11, 9.4, d)); },
   forest: (x, z, s, q) => pond(x, z, 5.6, -7, 4.4, -0.75, q),
   beach: (x, z, s, q) => q + Math.max(0, Math.sin(x * 0.55 + z * 0.3 + Math.sin(z * 0.4))) * 0.32 * smooth(0.12, 0.3, s),
   high: (x, z, s, q) => q + 2.5 * smooth(0.46, 0.57, s),
@@ -56,9 +70,11 @@ const SHAPE = {
   spruce: (x, z, s, q) => q + 1.2 * smooth(0.3, 0.6, s),
   atoll: (x, z, s, q) => lerp(q, -1.9, smooth(7.4, 4.8, hyp(x, z) + noise2(x * 0.5, z * 0.5) * 0.5)),
 };
+/* 算整片地形時一小塊一小塊來，只看碰得到這一塊的小島和小徑，島再多也不會變慢 */
+let nearR = null, nearP = null;
 function rawHeight(x, z, only) {
   let h = -3.2, warp = 9;
-  for (const g of REGIONS) {
+  for (const g of only ? [only] : nearR || REGIONS) {
     if (only ? g !== only : g.up <= 0) continue; const up = only ? 1 : g.up;
     // 離這塊地和它的沙橋都太遠就跳過，外海不必算
     const dx = x - g.x, dz = z - g.z, d2 = dx * dx + dz * dz, R = g.r * 1.75, K = g.link; if (d2 > R * R) { if (!K) continue; const lx = K.x - g.x, lz = K.z - g.z, l2 = lx * lx + lz * lz, t = clamp((dx * lx + dz * lz) / l2), ex = dx - lx * t, ez = dz - lz * t; if (ex * ex + ez * ez > 36) continue; }
@@ -96,14 +112,14 @@ const C = (h) => new THREE.Color(h);
 const cSand = C('#f2dcae'), cWet = C('#c9ac7c'), cDeep = C('#a9c9b0'), cRock = C('#9c8f86'), cRock2 = C('#77706f');
 const cG1 = C('#8cb765'), cG2 = C('#b0ca78'), cG3 = C('#6da05c'), cDirt = C('#c39a68');
 export const paths = []; // 踩出來的泥土小徑：{x,z,r}
-for (const g of REGIONS) for (const q of g.zones) if (q[3] && !['beach', 'crescent', 'spruce', 'atoll'].includes(g.id)) paths.push({ x: g.x + q[0], z: g.z + q[1], r: q[2] * 0.82 });
+for (const g of REGIONS) for (const q of g.zones) if (q[3] && !['beach', 'crescent', 'spruce', 'atoll', 'ember', 'marsh'].includes(g.id)) paths.push({ x: g.x + q[0], z: g.z + q[1], r: q[2] * 0.82 });
 const tmp = new THREE.Color();
 export function groundColor(x, z, h, sl, out) {
   if (h < -0.4) { out.copy(cSand).lerp(cWet, 0.8); return out.lerp(cDeep, smooth(-0.8, -6.5, h) * 0.75); }
   const n = fbm(x * 0.17 + 31, z * 0.17), n2 = noise2(x * 0.9, z * 0.9);
   out.copy(cG1).lerp(cG2, smooth(-0.35, 0.5, n)).lerp(cG3, smooth(0.15, 0.7, -n) * 0.8);
-  let sand = cSand, best = 1.35; for (const g of REGIONS) { if (!g.tint || g.up <= 0) continue; const d = hyp(x - g.x, z - g.z) / g.r; if (d > 1.35) continue; const T = (g.tc ||= [C(g.tint[0]), g.tint[2] && C(g.tint[2])]); out.lerp(tmp.copy(T[0]).multiplyScalar(1 + n * 0.22), g.tint[1] * smooth(1.1, 0.55, d + n2 * 0.08)); if (d < best) { best = d; if (T[1]) sand = T[1]; } }
-  if (h > 0.6) for (const p of paths) { const a = x - p.x, b = z - p.z, d = a * a + b * b < p.r * p.r * 2.56 ? Math.sqrt(a * a + b * b) : 99; if (d < 99) out.lerp(cDirt, smooth(p.r * 1.25, p.r * 0.5, d + n2 * 0.25) * 0.85); }
+  let sand = cSand, best = 1.35; for (const g of nearR || REGIONS) { if (!g.tint || g.up <= 0) continue; const d = hyp(x - g.x, z - g.z) / g.r; if (d > 1.35) continue; const T = (g.tc ||= [C(g.tint[0]), g.tint[2] && C(g.tint[2])]); out.lerp(tmp.copy(T[0]).multiplyScalar(1 + n * 0.22), g.tint[1] * smooth(1.1, 0.55, d + n2 * 0.08)); if (d < best) { best = d; if (T[1]) sand = T[1]; } }
+  if (h > 0.6) for (const p of nearP || paths) { const a = x - p.x, b = z - p.z, d = a * a + b * b < p.r * p.r * 2.56 ? Math.sqrt(a * a + b * b) : 99; if (d < 99) out.lerp(cDirt, smooth(p.r * 1.25, p.r * 0.5, d + n2 * 0.25) * 0.85); }
   out.lerp(tmp.copy(cRock).lerp(cRock2, clamp(n2 * 0.5 + 0.5)), smooth(1.05, 1.6, sl) * smooth(0.8, 1.4, h));
   out.lerp(sand, smooth(1.02, 0.62, h + n2 * 0.09));
   out.lerp(cWet, smooth(0.16, -0.12, h) * 0.8);
@@ -139,9 +155,9 @@ export class Terrain {
           diffuseColor.rgb*=1.-uWet*.22;`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.5,uWet*.7);');
     };
-    // 切成 36 塊，共用同一份頂點，鏡頭外的不畫
-    this.mesh = new THREE.Group(); this.mesh.name = 'terrain'; scene.add(this.mesh); const B = SEG / 6;
-    for (let bz = 0; bz < 6; bz++) for (let bx = 0; bx < 6; bx++) {
+    // 切成 64 塊，共用同一份頂點，鏡頭外的不畫
+    this.mesh = new THREE.Group(); this.mesh.name = 'terrain'; scene.add(this.mesh); const NB = 8, B = SEG / NB;
+    for (let bz = 0; bz < NB; bz++) for (let bx = 0; bx < NB; bx++) {
       const q = new THREE.BufferGeometry(), id = []; for (const k of ['position', 'normal', 'color']) q.setAttribute(k, geo.attributes[k]); for (let z = bz * B; z < (bz + 1) * B; z++) for (let x = bx * B; x < (bx + 1) * B; x++) { const i = x + z * N1; id.push(i, i + N1, i + 1, i + 1, i + N1, i + N1 + 1); }
       q.setIndex(id); q.boundingSphere = new THREE.Sphere(new THREE.Vector3((bx + 0.5) * B * CELL - HALF, 0, (bz + 0.5) * B * CELL - HALF), B * CELL * 0.71 + 10); const m = new THREE.Mesh(q, mat); m.receiveShadow = true; this.mesh.add(m);
     }
@@ -151,17 +167,18 @@ export class Terrain {
     const { position, normal, color } = this.geo.attributes, P = position.array, Nn = normal.array, K = color.array, c = new THREE.Color();
     const lo = (v) => clamp(Math.floor((v - br + HALF) / CELL), 0, SEG), hi = (v) => clamp(Math.ceil((v + br + HALF) / CELL), 0, SEG);
     const x0 = lo(bx), x1 = hi(bx), z0 = lo(bz), z1 = hi(bz), near = [...pads.values()].filter((p) => hyp(p.x - bx, p.z - bz) < br * 1.5 + p.r + 4);
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    const Q = 24, tiles = (f) => { for (let a = z0; a <= z1; a += Q) for (let b = x0; b <= x1; b += Q) { const cx = (b + Q / 2) * CELL - HALF, cz = (a + Q / 2) * CELL - HALF, e = Q * CELL * 0.71 + 1; nearR = REGIONS.filter((g) => { if (g.up <= 0) return false; const K = g.link, dx = cx - g.x, dz = cz - g.z; if (hyp(dx, dz) < g.r * 1.76 + e) return true; if (!K) return false; const lx = K.x - g.x, lz = K.z - g.z, t = clamp((dx * lx + dz * lz) / (lx * lx + lz * lz)); return hyp(dx - lx * t, dz - lz * t) < 6.1 + e; }); nearP = paths.filter((p) => hyp(p.x - cx, p.z - cz) < p.r * 1.7 + e); for (let z = a; z < Math.min(a + Q, z1 + 1); z++) for (let x = b; x < Math.min(b + Q, x1 + 1); x++) f(x, z); } nearR = nearP = null; };
+    tiles((x, z) => {
       const i = x + z * N1, wx = x * CELL - HALF, wz = z * CELL - HALF; let h = rawHeight(wx, wz);
       for (let q = 0; q < near.length; q++) { const p = near[q], d = Math.max(Math.abs(wx - p.x), Math.abs(wz - p.z)); if (d < p.r + 1.6) h = h + (p.h - h) * smooth(p.r + 1.6, p.r + 0.35, d); }
       height[i] = P[i * 3 + 1] = h;
-    }
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    });
+    tiles((x, z) => {
       const i = x + z * N1, a = height[z * N1 + Math.max(0, x - 1)], b = height[z * N1 + Math.min(SEG, x + 1)], e = height[Math.max(0, z - 1) * N1 + x], f = height[Math.min(SEG, z + 1) * N1 + x];
       const nx = (a - b) / (2 * CELL), nz = (e - f) / (2 * CELL), l = 1 / Math.sqrt(nx * nx + 1 + nz * nz);
       Nn[i * 3] = nx * l; Nn[i * 3 + 1] = l; Nn[i * 3 + 2] = nz * l;
       groundColor(x * CELL - HALF, z * CELL - HALF, height[i], hyp(nx, nz) * 1, c); K[i * 3] = c.r; K[i * 3 + 1] = c.g; K[i * 3 + 2] = c.b;
-    }
+    });
     for (const a of [position, normal, color]) { if (br < 900) a.addUpdateRange(z0 * N1 * 3, (z1 - z0 + 1) * N1 * 3); else a.clearUpdateRanges(); a.needsUpdate = true; } this.tex.needsUpdate = true;
   }
   flatten(id, x, z, r) { const h = heightAt(x, z); pads.set(id, { x, z, r, h }); this.refresh(x, z, r + 2.5); return h; }

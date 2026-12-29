@@ -12,8 +12,8 @@ import { won } from './wishes.js';
 import * as st from './state.js';
 import { TAU, U, clamp, lerp, damp, dampAngle, tween, wait, pick, smooth } from './util.js';
 
-const v = (x, y, z) => new THREE.Vector3(x, y, z), rand = (a, b) => a + Math.random() * (b - a);
-const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, ...o });
+export const v = (x, y, z) => new THREE.Vector3(x, y, z), rand = (a, b) => a + Math.random() * (b - a);
+export const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, ...o });
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const sec = (s) => `${s.toFixed(1)} 秒`;
 export const BEST = (id, n) => (GAMES[id].lower ? sec(n) : n + (GAMES[id].unit || ''));
@@ -52,13 +52,13 @@ export class Games {
   clean() { const g = this.cur, w = this.w; if (!g) return; g.dead = true; g.phase = 'end'; g.clean?.(); this.cur = null; w.scene.remove(g.objs); g.objs.traverse((o) => { if (o.isMesh && !o.userData.keep) o.geometry.dispose(); }); this.el?.remove(); this.kb?.remove(); this.cd?.remove(); this.el = this.kb = this.cd = null; if (g.host) { g.host.busy = false; g.host.hold = 0; } document.body.classList.remove('gaming', 'still'); Object.assign(w.orb, g.orb); w.player.a.play('idle'); w.player.ground = true; w.player.vy = 0; w.player.p.y = w.flo(w.player.p); w.near = null; }
 }
 /* 把人放到定點 */
-const stand = (g, x, z, yaw, y) => { const P = g.w.player; P.p.set(x, y ?? heightAt(x, z), z); P.yaw = yaw; P.sp = 0; P.vy = 0; P.ground = true; };
-const hostAt = (g, x, z, lx, lz) => { const n = g.host; if (!n) return; n.p.set(x, heightAt(x, z), z); n.yaw = Math.atan2(lx - x, lz - z); n.a.play('idle'); g.w.sync(n); };
-const bearAt = (g, x, z, lx, lz) => { const B = g.w.bear; B.p.set(x, heightAt(x, z), z); B.yaw = Math.atan2(lx - x, lz - z); B.hold = 999; B.sp = 0; B.a.play('sit'); g.w.sync(B); };
-const bearFree = (g) => { const B = g.w.bear; B.hold = 0; B.seat = false; B.a.play('idle'); };
+export const stand = (g, x, z, yaw, y) => { const P = g.w.player; P.p.set(x, y ?? heightAt(x, z), z); P.yaw = yaw; P.sp = 0; P.vy = 0; P.ground = true; };
+export const hostAt = (g, x, z, lx, lz) => { const n = g.host; if (!n) return; n.p.set(x, heightAt(x, z), z); n.yaw = Math.atan2(lx - x, lz - z); n.a.play('idle'); g.w.sync(n); };
+export const bearAt = (g, x, z, lx, lz) => { const B = g.w.bear; B.p.set(x, heightAt(x, z), z); B.yaw = Math.atan2(lx - x, lz - z); B.hold = 999; B.sp = 0; B.a.play('sit'); g.w.sync(B); };
+export const bearFree = (g) => { const B = g.w.bear; B.hold = 0; B.seat = false; B.a.play('idle'); };
 /* 直的螢幕比較窄：鏡頭要退多遠，左右 half 公尺才看得完 */
-const fit = (half) => half / (Math.tan(21 * Math.PI / 180) * Math.min(1.4, innerWidth / innerHeight)), slim = () => innerWidth / innerHeight < 0.8;
-const shadow = (o) => { o.traverse((q) => { if (q.isMesh) q.castShadow = q.receiveShadow = true; }); return o; };
+export const fit = (half) => half / (Math.tan(21 * Math.PI / 180) * Math.min(1.4, innerWidth / innerHeight)), slim = () => innerWidth / innerHeight < 0.8;
+export const shadow = (o) => { o.traverse((q) => { if (q.isMesh) q.castShadow = q.receiveShadow = true; }); return o; };
 
 export const GAMES = {
   /* ---------- 低語森林：三個碗，一顆橡果 ---------- */

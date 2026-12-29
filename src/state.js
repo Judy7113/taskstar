@@ -6,7 +6,7 @@ import { ISLES, unpack, pack } from './isles.js';
 export const KINDS = { study: { name: '學習', color: '#6fa8ff' }, move: { name: '運動', color: '#ff8a73' }, life: { name: '生活', color: '#ffd05c' }, make: { name: '創作', color: '#b897ff' }, rest: { name: '休息', color: '#7fd49a' } };
 export const TIERS = [{ name: '玻璃星', v: 1 }, { name: '糖果星', v: 3 }, { name: '珍珠星', v: 8 }, { name: '鎏金星', v: 20 }, { name: '極光星', v: 50 }];
 export const SIZES = [{ name: '小事', stars: 2, hint: '10 分鐘內' }, { name: '普通', stars: 4, hint: '半小時左右' }, { name: '大魔王', stars: 7, hint: '要花很久' }];
-export const LEVELS = [0, 14, 40, 85, 150, 230, 330, 450, 600, 800, 1050, 1350, 1700, 2100, 2600]; // 累積星光 → 島等級
+export const LEVELS = [0, 14, 40, 85, 150, 230, 330, 450, 600, 800, 1050, 1350, 1700, 2100, 2600, 3100, 3600, 4100, 4600, 5100, 5600, 6100, 6600]; // 累積星光 → 島等級
 export const SEASONS = { summer: { name: '夏天', cost: 0, say: '草最綠、天最藍的時候。', v: [0, 0, 0] }, spring: { name: '春天', cost: 12, say: '蘋果樹開花，花瓣到處飄。', v: [1, 0, 0] }, autumn: { name: '秋天', cost: 14, say: '整座島變成金黃和橘紅。', v: [0, 1, 0] }, winter: { name: '冬天', cost: 20, say: '草地、屋頂和樹梢都積雪。', v: [0, 0, 1] } };
 export const SKIES = { clear: { name: '晴朗', cost: 0, say: '什麼都不加，看看雲。' }, snow: { name: '下雪', cost: 10, say: '哪個季節都能下，還會積一點雪。' }, bow: { name: '彩虹', cost: 8, say: '白天掛在海上的大彩虹。' }, met: { name: '流星雨', cost: 18, say: '晚上抬頭，一直有流星劃過。' }, aur: { name: '極光', cost: 30, say: '晚上整片天空都在流動。' } };
 export const TREES = { oak: 0, amber: 4, pine: 4, palm: 5, ginkgo: 6, sakura: 8, star: 24 };
@@ -26,10 +26,10 @@ export function load() {
   return S;
 }
 /* 去別人的島：只換掉「這座島長怎樣」的欄位，任務、星星、口袋都還是自己的；存檔時再換回來 */
-const ISLE = ['seenLevel', 'buildings', 'lands', 'planted', 'cut', 'season', 'sky', 'tod', 'quest', 'focus', 'clouds'], TRIP = 'taskisland.trip';
+const ISLE = ['seenLevel', 'isles', 'buildings', 'lands', 'planted', 'cut', 'season', 'sky', 'tod', 'quest', 'focus', 'clouds'], TRIP = 'taskisland.trip';
 export let guest = null; let home = null;
 function goVisit() { let id = null; try { id = sessionStorage.getItem(TRIP); } catch { /* 沒有 sessionStorage 就留在家 */ } if (!id) return; const f = S.friends.find((x) => x.id === id), n = ISLES[id]; if (!f && !n) return leaveTrip(); home = Object.fromEntries(ISLE.map((k) => [k, S[k]])); guest = n ? { id, name: n.name, npc: true, light: n.light } : f; Object.assign(S, fresh2(), n ? n.isle : unpack(f.isle)); }
-const fresh2 = () => ({ seenLevel: 1, buildings: fresh().buildings, lands: [], planted: [], cut: [], season: 'summer', sky: 'clear', tod: 9, quest: 99, focus: null, clouds: 0 });
+const fresh2 = () => ({ seenLevel: 1, isles: 1, buildings: fresh().buildings, lands: [], planted: [], cut: [], season: 'summer', sky: 'clear', tod: 9, quest: 99, focus: null, clouds: 0 });
 export function startTrip(id) { saveNow(); try { sessionStorage.setItem(TRIP, id); return true; } catch { return false; } }
 /* 從別人的島回來：下次載入直接站在自己的島上，不經過標題畫面 */
 const BACK = 'taskisland.back';
@@ -46,7 +46,9 @@ export function importSave(txt) { const r = JSON.parse(txt); if (r?.v !== 3 || !
 
 export const levelOf = (l = S.light) => { let i = 0; while (i < LEVELS.length && l >= LEVELS[i]) i++; return i; };
 export const levelProgress = () => { const l = levelOf(), a = LEVELS[l - 1], b = LEVELS[l]; return b === undefined ? { l, k: 1, need: 0 } : { l, k: (S.light - a) / (b - a), need: b - S.light }; };
-export const regionsUnlocked = () => REGIONS.filter((r) => r.level <= S.seenLevel);
+/* 小島已經升到第幾座。舊存檔只算到第十座，之後新增的一座一座補升 */
+export const upTo = () => Math.min(S.seenLevel, (S.isles ??= Math.min(S.seenLevel, 10)));
+export const regionsUnlocked = () => REGIONS.filter((r) => r.level <= upTo());
 export const wealth = () => S.stars.reduce((a, s) => a + TIERS[s.tier - 1].v, 0);
 export const jarCap = () => [30, 45, 60, 70, 80][(S.buildings.find((b) => b.type === 'jar')?.tier || 1) - 1];
 export const mkStar = (kind = 'life', memo = null, tier = 1) => ({ id: uid(), kind, tier, memo: memo ? [memo] : [] });

@@ -94,7 +94,7 @@ const TURN = { oak: [1, 1], amber: [0.55, 0], sakura: [0.75, 0], ginkgo: [0, 0],
 function leafMat(kind, name = 'oak') {
   const map = (TX[kind] ||= twigTex(kind)), m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.34, side: THREE.DoubleSide, vertexColors: true });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, windU(), seasU(), { uTurn: { value: new THREE.Vector2(...TURN[name]) }, uGlow: { value: name === 'star' ? 1 : 0 }, uSoft: { value: name === 'sakura' || name === 'grand' ? 0.34 : name === 'star' ? 0.15 : 0.06 }, uNight: U.uNight, uSunDir: U.uSunDir, uSunCol: U.uSunCol, uEye: U.uEye });
+    Object.assign(s.uniforms, windU(), seasU(), { uTurn: { value: new THREE.Vector2(...(TURN[name] || [0, 0])) }, uGlow: { value: name === 'star' ? 1 : 0 }, uSoft: { value: name === 'sakura' || name === 'grand' ? 0.34 : name === 'star' ? 0.15 : 0.06 }, uNight: U.uNight, uSunDir: U.uSunDir, uSunCol: U.uSunCol, uEye: U.uEye });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp; uniform vec2 uTurn;${WIND}${SEAS}`)
       .replace('#include <project_vertex>', `vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.); vec3 o=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; float hh=max(wp.y-o.y,0.);
         { vec3 ss=seas(o.xz); float h=fract(sin(dot(o.xz,vec2(12.9,78.2)))*437.5), l=dot(vColor,vec3(.3,.6,.1)); vColor=mix(vColor,mix(vec3(1.75,.72,.10),vec3(1.7,.32,.10),h)*(l*1.2+.12),ss.y*uTurn.x*.9); vColor=mix(vColor,vec3(1.2,.66,.80)*(l*1.2+.34),ss.x*uTurn.y*step(.45,h)*.92); vColor=mix(vColor,vec3(.80,.87,.97),ss.z*smoothstep(-.1,.75,normal.y)*smoothstep(.25,.7,fract(sin(dot(position,vec3(41.7,289.1,97.3)))*4375.5)+uv.y*.35-.1)*.9); }
@@ -129,10 +129,14 @@ function barkMat(color, ring) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { float h=-bk*.035/(1.+length(vViewPosition)*.06); vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition),r1=cross(b,normal),r2=cross(normal,a); float d=dot(a,r1); vec3 q=abs(d)*normal-sign(d)*(dFdx(h)*r1+dFdy(h)*r2); if(dot(q,q)>1e-12) normal=normalize(q); }'); };
   m.customProgramCacheKey = () => 'bark' + !!ring; return m;
 }
-const PLAN = { home: [['oak', 7, 0.68, 0.84]], forest: [['oak', 9, 0.4, 0.84], ['pine', 12, 0.45, 0.86], ['ginkgo', 2, 0.4, 0.7]], beach: [['palm', 11, 0.5, 0.88]], high: [['pine', 9, 0.6, 0.84], ['amber', 2, 0.6, 0.75]], bloom: [['sakura', 13, 0.4, 0.84]], meadow: [['oak', 4, 0.55, 0.82]], sand: [['palm', 5, 0.5, 0.84]], hill: [['pine', 6, 0.5, 0.82]], flower: [['sakura', 4, 0.55, 0.82]], dande: [['oak', 4, 0.66, 0.84], ['ginkgo', 3, 0.66, 0.82]], crescent: [['palm', 12, 0.5, 0.88]], maple: [['amber', 17, 0.42, 0.86], ['ginkgo', 4, 0.45, 0.8]], spruce: [['pine', 20, 0.42, 0.86]], atoll: [['palm', 4, 0.62, 0.84], ['star', 8, 0.5, 0.78]] };
+/* 遠洋群島才有的樹，用到才做 */
+export const MORE = {};
+/* 每塊地的野花顏色 */
+export const BLOOMS = { home: ['#ffffff', '#ffd9e6', '#ffe98a'], forest: ['#b9a2f2', '#ffffff'], beach: ['#ffb199', '#fff1c9'], high: ['#8fb7ff', '#e6ecff', '#ffd9f0'], bloom: ['#ff9dc0', '#ffffff', '#ffc9da'], meadow: ['#ffffff', '#ffe98a', '#ffc9da'], sand: ['#ffb199'], hill: ['#8fb7ff', '#ffffff'], flower: ['#ff9dc0', '#ffd257', '#b9a2f2', '#ff8a73'], dande: ['#ffe36a', '#ffffff', '#fff4b8'], crescent: ['#ffb199', '#fff1c9'], maple: ['#ffb36a', '#ffe98a'], spruce: ['#8fb7ff', '#ffffff'], atoll: ['#b9a2f2', '#bfe6ff', '#ffffff'] };
+export const PLAN = { home: [['oak', 7, 0.68, 0.84]], forest: [['oak', 9, 0.4, 0.84], ['pine', 12, 0.45, 0.86], ['ginkgo', 2, 0.4, 0.7]], beach: [['palm', 11, 0.5, 0.88]], high: [['pine', 9, 0.6, 0.84], ['amber', 2, 0.6, 0.75]], bloom: [['sakura', 13, 0.4, 0.84]], meadow: [['oak', 4, 0.55, 0.82]], sand: [['palm', 5, 0.5, 0.84]], hill: [['pine', 6, 0.5, 0.82]], flower: [['sakura', 4, 0.55, 0.82]], dande: [['oak', 4, 0.66, 0.84], ['ginkgo', 3, 0.66, 0.82]], crescent: [['palm', 12, 0.5, 0.88]], maple: [['amber', 17, 0.42, 0.86], ['ginkgo', 4, 0.45, 0.8]], spruce: [['pine', 20, 0.42, 0.86]], atoll: [['palm', 4, 0.62, 0.84], ['star', 8, 0.5, 0.78]] };
 
 export class Flora {
-  constructor(scene) { this.scene = scene; this.sp = SPECIES(); this.trees = []; this.rocks = []; this.extra = []; this.meshes = []; this.woodMats = {}; this.flowerSpots = []; this.group = new THREE.Group(); scene.add(this.group); }
+  constructor(scene) { this.scene = scene; this.sp = SPECIES(); for (const k in MORE) { let o; Object.defineProperty(this.sp, k, { enumerable: true, get: () => (o ||= MORE[k]()) }); } this.trees = []; this.rocks = []; this.extra = []; this.meshes = []; this.woodMats = {}; this.flowerSpots = []; this.group = new THREE.Group(); scene.add(this.group); }
   /* 被移走的樹：gone 是真的移走，hide 是擺藍圖時暫時收起來 */
   static key(t) { return t.x.toFixed(1) + ',' + t.z.toFixed(1); }
   all() { return [...this.trees, ...this.rocks]; }
@@ -141,9 +145,9 @@ export class Flora {
   preview(l) { const old = this.pv || []; if (old.length === l.length && old.every((t) => l.includes(t))) return; old.forEach((t) => { t.hide = false; }); l.forEach((t) => { t.hide = true; }); this.pv = l; this.redraw([...old, ...l]); }
   remove(l) { l.forEach((t) => { t.gone = true; t.hide = false; }); this.redraw(l); }
   restore() { const l = this.all().filter((t) => t.gone && !t.planted); l.forEach((t) => { t.gone = false; }); this.redraw(l); return l.length; }
-  free(x, z, d) { return this.trees.every((t) => t.gone || Math.hypot(t.x - x, t.z - z) > d + t.r) && this.rocks.every((t) => t.gone || Math.hypot(t.x - x, t.z - z) > d + t.r); }
+  free(x, z, d) { for (const L of [this.trees, this.rocks]) for (const t of L) { const a = t.x - x, b = t.z - z, q = d + t.r; if (a < q && a > -q && a * a + b * b <= q * q && !t.gone) return false; } return true; }
   /* 自然長出來的位置不受移走或自己種的樹影響，重開才會一樣 */
-  spare(x, z, d) { return [...this.trees, ...this.rocks].every((t) => t.planted || Math.hypot(t.x - x, t.z - z) > d + t.r); }
+  spare(x, z, d) { for (const L of [this.trees, this.rocks]) for (const t of L) { const a = t.x - x, b = t.z - z, q = d + t.r; if (a < q && a > -q && a * a + b * b <= q * q && !t.planted) return false; } return true; }
   /* 自己種的樹：同一種併成一組，種一棵就重建那一組 */
   plant(d, name = d.sp) { const sp = this.sp[name], t = { x: d.x, z: d.z, r: sp.r, s: d.s, rot: d.rot, sp: name, fruit: sp.fruit ? sp.fruit.map((p) => ({ p, on: true })) : null, planted: d, birth: -99 }; this.trees.push(t); this.regroup(name); return t; }
   uproot(t) { this.trees = this.trees.filter((q) => q !== t); this.regroup(t.sp); }
@@ -164,7 +168,7 @@ export class Flora {
   }
   build(name, sp, list, group) {
     if (!list.length) return;
-    const wm = (this.woodMats[sp.bark] ||= barkMat(sp.bark, name === 'palm')), lm = (sp.mat ||= name === 'palm' ? Object.assign(leafMat('leaf', 'palm'), { map: null, alphaTest: 0 }) : leafMat(sp.kind, name));
+    const wm = sp.woodMat || (this.woodMats[sp.bark] ||= barkMat(sp.bark, name === 'palm')), lm = (sp.mat ||= name === 'palm' ? Object.assign(leafMat('leaf', 'palm'), { map: null, alphaTest: 0 }) : leafMat(sp.kind, name));
     const wood = new THREE.InstancedMesh(sp.wood, wm, list.length), leaf = new THREE.InstancedMesh(sp.leaf, lm, list.length);
     if (name !== 'palm') leaf.customDepthMaterial = (sp.depth ||= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: lm.map, alphaTest: 0.34, side: THREE.DoubleSide }));
     wood.castShadow = leaf.castShadow = leaf.receiveShadow = wood.receiveShadow = true;
@@ -201,7 +205,7 @@ export class Flora {
       const m = this.flMat = new THREE.MeshLambertMaterial({ vertexColors: true });
       m.onBeforeCompile = (s) => { Object.assign(s.uniforms, windU(), seasU()); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${WIND}${SEAS}`).replace('#include <color_vertex>', 'vColor=color; if(color.g>.95&&color.b>.95) vColor=instanceColor;').replace('#include <project_vertex>', `transformed*=1.-.97*seas((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz).z; vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.); vec2 wd=wind(wp.xyz); float k=position.y*position.y*4.; wp.xz+=wd*k*.13; for(int i=0;i<4;i++){ vec2 d=wp.xz-uPush[i].xz; float l=length(d),f=smoothstep(uPush[i].w,.1,l)*step(abs(wp.y-uPush[i].y),1.2); wp.xz+=d/max(l,.02)*f*k*.2; wp.y-=f*k*.12; } vec4 mvPosition=viewMatrix*wp; gl_Position=projectionMatrix*mvPosition;`).replace('#include <worldpos_vertex>', 'vec4 worldPosition=wp;'); };
     }
-    const cols = { home: ['#ffffff', '#ffd9e6', '#ffe98a'], forest: ['#b9a2f2', '#ffffff'], beach: ['#ffb199', '#fff1c9'], high: ['#8fb7ff', '#e6ecff', '#ffd9f0'], bloom: ['#ff9dc0', '#ffffff', '#ffc9da'], meadow: ['#ffffff', '#ffe98a', '#ffc9da'], sand: ['#ffb199'], hill: ['#8fb7ff', '#ffffff'], flower: ['#ff9dc0', '#ffd257', '#b9a2f2', '#ff8a73'], dande: ['#ffe36a', '#ffffff', '#fff4b8'], crescent: ['#ffb199', '#fff1c9'], maple: ['#ffb36a', '#ffe98a'], spruce: ['#8fb7ff', '#ffffff'], atoll: ['#b9a2f2', '#bfe6ff', '#ffffff'] }[reg.kind || reg.id], pts = [];
+    const cols = BLOOMS[reg.kind || reg.id], pts = [];
     for (let c = 0; c < reg.r * (reg.kind === 'flower' || reg.kind === 'dande' ? 6 : 1.5); c++) { const a = r() * TAU, d = reg.r * Math.sqrt(r()) * 0.86, x = reg.x + Math.cos(a) * d, z = reg.z + Math.sin(a) * d, k = cols[Math.floor(r() * cols.length)], n = 3 + r() * 7; for (let i = 0; i < n; i++) { const fx = x + (r() - 0.5) * 1.7, fz = z + (r() - 0.5) * 1.7; if (grassy(fx, fz) > 0.8 && !blocked(fx, fz, 0.2)) pts.push([fx, fz, 0.8 + r() * 0.6, r() * TAU, k]); } }
     if (!pts.length) return; const m = new THREE.InstancedMesh(this.flGeo, this.flMat, pts.length), col = new THREE.Color(); m.receiveShadow = true;
     pts.forEach((p, i) => m.setColorAt(i, col.set(p[4])));

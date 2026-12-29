@@ -7,7 +7,7 @@ import { WIND, windU } from './flora.js';
 
 const C = new THREE.Color(), D = new THREE.Color();
 /* 一片一片的葉子：從根部長出去、會往下垂 */
-class Sprig {
+export class Sprig {
   constructor(seed) { this.p = []; this.n = []; this.c = []; this.i = []; this.r = rng(seed); }
   tri(a, b, c, n, k0, k1 = k0, k2 = k0) { const q = this.p.length / 3; for (const v of [a, b, c]) this.p.push(...v); for (let j = 0; j < 3; j++) this.n.push(...n); for (const k of [k0, k1, k2]) { D.set(k); this.c.push(D.r, D.g, D.b); } this.i.push(q, q + 1, q + 2); }
   blade(x, z, yaw, len, w, lift, c0, c1, seg = 4, y0 = 0, twist = 0) {
@@ -22,8 +22,8 @@ class Sprig {
   puff(x, y, z, R, c, n = 20) { for (let k = 0; k < n; k++) { const v = 1 - (k + 0.5) / n * 2, a = k * 2.4, s = Math.sqrt(1 - v * v), d = [Math.cos(a) * s, v, Math.sin(a) * s], u = [-Math.sin(a), 0, Math.cos(a)], w = R * 0.42; const e = d.map((q, j) => [x, y, z][j] + q * R), f = d.map((q, j) => [x, y, z][j] + q * R * 0.55); this.tri(e.map((q, j) => q - u[j] * w), e.map((q, j) => q + u[j] * w), f, d, c); } return this; }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); return g; }
 }
-const kit = (f, s = 3) => { const k = new Kit(s); f(k); const g = mergeGeometries(k.parts.map((p) => p.g)); return g; };
-const L = { // 形狀, 材質
+export const kit = (f, s = 3) => { const k = new Kit(s); f(k); const g = mergeGeometries(k.parts.map((p) => p.g)); return g; };
+export const L = { // 形狀, 材質
   fern: [() => { const s = new Sprig(1); for (let i = 0; i < 11; i++) s.frond(i / 11 * TAU + s.r() * 0.4, 0.62 + s.r() * 0.3, '#2f6b2a', '#86b84c'); return s.geo(); }, 'plant'],
   seedgrass: [() => { const s = new Sprig(2); for (let i = 0; i < 16; i++) s.blade((s.r() - 0.5) * 0.12, (s.r() - 0.5) * 0.12, s.r() * TAU, 0.42 + s.r() * 0.3, 0.011, 1.05 + s.r() * 0.25, '#5d8a38', '#b9bd68', 4); for (let i = 0; i < 6; i++) { const a = s.r() * TAU, l = 0.6 + s.r() * 0.25, x = Math.cos(a) * 0.13, z = Math.sin(a) * 0.13; s.blade(0, 0, a, l, 0.006, 1.36, '#7f8f45', '#cdb573', 4); for (let k = 0; k < 7; k++) { const t = 0.68 + k * 0.055, y = l * (t * 0.999 - t * t * 0.074), o = l * Math.sin(t * 0.21), q = k % 2 ? 1 : -1; s.tri([Math.cos(a) * o, y, Math.sin(a) * o], [Math.cos(a) * o - Math.sin(a) * q * 0.03, y + 0.03, Math.sin(a) * o + Math.cos(a) * q * 0.03], [Math.cos(a) * o, y + 0.065, Math.sin(a) * o], [0.3, 0.9, 0.2], '#c9a863', '#e2cd92', '#d8bd7c'); } void x; void z; } return s.geo(); }, 'plant'],
   clover: [() => { const s = new Sprig(3); for (let i = 0; i < 15; i++) { const a = i * 2.4, d = Math.sqrt(i / 15) * 0.3, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 0.05 + s.r() * 0.07; for (let k = 0; k < 3; k++) { const b = k / 3 * TAU + i; s.disc(x + Math.cos(b) * 0.027, y, z + Math.sin(b) * 0.027, 0.027, i % 3 ? '#5f9a3e' : '#7fb552', 5); } } for (let i = 0; i < 3; i++) { const x = (s.r() - 0.5) * 0.4, z = (s.r() - 0.5) * 0.4; s.blade(x, z, 0, 0.16, 0.004, 1.5, '#5f9a3e', '#8fc05c', 2).puff(x, 0.17, z, 0.03, '#f6e6ee', 14); } return s.geo(); }, 'plant'],
