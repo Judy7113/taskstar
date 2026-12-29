@@ -23,6 +23,7 @@ import { House } from './house.js';
 import { Fishing } from './fish.js';
 import { Pier } from './pier.js';
 import { Dive } from './dive.js';
+import { Plot } from './plot.js';
 import { Vista } from './vista.js';
 import { Attic } from './attic.js';
 import { Lodge } from './lodge.js';
@@ -203,7 +204,7 @@ class World {
     const { d } = it, P = this.player, S = st.S; sfx('ui');
     if (d.type === 'jar') return this.openJar(); if (d.type === 'board') return this.ui.panel('tasks'); if (d.type === 'campfire') return this.ui.focusSetup(it); if (d.type === 'observatory') return this.ui.panel('stars');
     if (d.type === 'lamp') { it.off = !it.off; sfx('clink', it.off ? 0 : 5); this.fx.sparkle(this.builder.world(d, 0, 0, 2.2), 8); return; }
-    if (d.type === 'garden') { wait(1.9, () => this.did('garden')); P.a.play('water', 1.8); this.busy = 1.8; P.yaw = Math.atan2(d.x - P.p.x, d.z - P.p.z); for (let i = 0; i < 9; i++) wait(0.2 + i * 0.16, () => { this.fx.water(v(d.x + (Math.random() - 0.5) * 1.8, d.y + 1, d.z + (Math.random() - 0.5)), 5, 1.2); if (i % 3 === 0) sfx('splash'); }); if (st.onceToday('g' + d.id)) wait(1.8, () => { this.give('flower', d.tier); this.fx.sparkle(v(d.x, d.y + 0.6, d.z), 14, '#ff9dc0'); }); else wait(1.8, () => this.ui.toast('今天採過了，花喝飽水很開心。')); return; }
+    if (d.type === 'garden') { P.yaw = Math.atan2(d.x - P.p.x, d.z - P.p.z); P.a.play('work', 0.8); this.busy = 0.5; this.ui.fade(true); return wait(0.45, () => { this.ui.fade(false); this.host = { w: this, toy: null }; (this.plot ||= new Plot(this.host)).h = this.host; this.plot.setup(d, false, (wet) => { this.builder.rebuild(it); if (wet) { this.did('garden'); this.bear.a.play('cheer', 1.6); } }).open(); }); }
     if (d.type === 'windmill') { const per = [8, 5, 3][d.tier - 1] * 36e5, base = d.mill || (d.mill = Date.now()), n = Math.min(6, Math.floor((Date.now() - base) / per)); if (!n) { const m = Math.ceil((per - (Date.now() - base)) / 6e4); save(); return this.ui.toast(`星塵還在攢，大約 ${m > 60 ? Math.floor(m / 60) + ' 小時 ' + (m % 60) + ' 分' : m + ' 分'}後有一顆。`); } d.mill = base + n * per; st.deposit(Array.from({ length: n }, () => st.mkStar('rest', { t: '風車收來的星塵', d: Date.now(), k: 'rest' }))); return; }
     if (d.type === 'fountain') { const all = [...replies.cheer, ...replies.selfcare], k = [...dayKey()].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 3); this.water.ripple(d.x, d.z); this.fx.water(v(d.x, d.y + 1, d.z), 16, 3); sfx('bell'); return this.ui.dialog({ name: '水面上的字', text: all[Math.abs(k) % all.length], options: [['收進心裡', () => { S.bear.happy = Math.min(100, S.bear.happy + 3); save(); }]] }); }
     if (this.extras.use(it)) return; if (d.type === 'swing') return this.swingMenu(it); if (d.type === 'cottage') return this.cottage(it);
@@ -319,7 +320,8 @@ class World {
     U.uTime.value += dt; updateTweens(dt); const S = st.S, m = S.settings.time, sky = this.sky; if (m === 'real') { const d = new Date(); sky.tod = d.getHours() + d.getMinutes() / 60; } else if (m === 'day') sky.tod = 10.5; else if (m === 'night') sky.tod = 21.5; else if (!['jar', 'title'].includes(this.mode) && !this.todT) sky.tod = (sky.tod + dt * 24 / 1080) % 24; if (this.mode === 'title') this.stage?.update(dt); else { if (!this.todT) S.tod = sky.tod; if (this.stage?.away) this.stage.update(dt); }
     sky.rain = damp(sky.rain, S.clouds > 0 ? Math.min(1, 0.6 + S.clouds * 0.15) : 0, 0.7, dt); U.uWind.value = damp(U.uWind.value, 0.55 + sky.rain * 0.7 + Math.sin(U.uTime.value * 0.17) * 0.2, 1, dt);
     if (this.mode === 'jar') { this.en.r.shadowMap.autoUpdate = true; this.jarView.update(dt); this.ui.coach.update(dt); this.en.render(this.jarView.scene); ambience(dt, { night: U.uNight.value, focus: true }); return; }
-    if (this.mode === 'house') { if (this.ui.open && this.ui.open !== 'wear') this.moveTo = null; this.house.update(dt); this.en.r.shadowMap.autoUpdate = true; this.en.render(this.house.squish?.on ? this.house.squish.scene : this.house.scene); this.ui.frame(dt); return; }
+    if (this.mode === 'house') { if (this.ui.open && this.ui.open !== 'wear') this.moveTo = null; this.house.update(dt); this.en.r.shadowMap.autoUpdate = true; this.en.render(this.house.toy?.on ? this.house.toy.scene || this.house.scene : this.house.squish?.on ? this.house.squish.scene : this.house.scene); this.ui.frame(dt); return; }
+    if (this.host?.toy?.on) { this.host.toy.update(dt); this.en.r.shadowMap.autoUpdate = true; this.en.render(this.host.toy.scene); this.ui.frame(dt); return ambience(dt, { night: U.uNight.value, focus: true }); }
     if (this.mode === 'play') this.control(dt); else if (this.mode === 'build') this.buildMove(dt); else this.player.sp = damp(this.player.sp, 0, 10, dt); if (this.seat) this.seatUpdate(dt);
     if (this.dirtyJar && !this.flyN) { this.dirtyJar = false; const j = this.builder.items.get('jar'); if (j && !j.flying) this.builder.rebuild(j); this.player.a.setCarry(S.stars.length); }
     const P = this.player; this.ai(dt); this.locals.update(dt); this.games.update(dt); this.updateProps(dt); this.meteors.update(dt, P.p, (s) => this.got(s), ['play', 'swing'].includes(this.mode)); if (this.meteors.shake) { this.shake = Math.max(this.shake, this.meteors.shake); this.meteors.shake = 0; }

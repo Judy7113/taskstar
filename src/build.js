@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BLUEPRINTS, partsOf, MATS, HOLO, merged } from './blueprints.js';
+import { dressPlot } from './plot.js';
 import { heightAt, zoned, REGIONS } from './terrain.js';
 import { S, save } from './state.js';
 import { tween, backOut, uid, clamp, smooth, U, bus } from './util.js';
@@ -31,7 +32,7 @@ export class Builder {
     const { d, g } = it, site = this.isSite(d), L = this.lists(d); this.free(g); g.clear(); it.piv = {}; const by = {}, pv = partsOf(d.type, 1).pivots; for (const p of [...L.base, ...L.next.slice(0, L.n)]) (by[p.grp + '|' + p.m] ||= []).push(p.g);
     for (const k in by) { const [grp, m] = k.split('|'), mesh = new THREE.Mesh(mergeGeometries(by[k]), MATS[m]); mesh.userData.own = 1; mesh.castShadow = m !== 'glass' && m !== 'pool'; mesh.receiveShadow = m !== 'pool'; if (grp !== 'main') { const v = pv[grp]; if (!it.piv[grp]) { it.piv[grp] = new THREE.Group(); it.piv[grp].position.set(...v); g.add(it.piv[grp]); } mesh.position.set(-v[0], -v[1], -v[2]); it.piv[grp].add(mesh); } else g.add(mesh); }
     if (site && L.n < L.next.length) { const h = new THREE.Mesh(mergeGeometries(L.next.slice(L.n).map((p) => p.g)), HOLO); h.userData.own = 1; h.renderOrder = 3; g.add(h); it.holo = h; } else it.holo = null;
-    if (it.bp.fire && d.tier >= 1) { it.flame = makeFlame(); it.flame.position.set(...it.bp.fire); g.add(it.flame); } if (d.type === 'jar') this.w.dressJar?.(it);
+    if (it.bp.fire && d.tier >= 1) { it.flame = makeFlame(); it.flame.position.set(...it.bp.fire); g.add(it.flame); } if (d.type === 'jar') this.w.dressJar?.(it); if (d.type === 'garden') { it.pl = null; dressPlot(it); }
   }
   /* 釋放顯示記憶體：shared 的是大家共用的，不能丟 */
   free(g) { g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.isMesh && o.userData.own) o.geometry.dispose(); }); }
