@@ -215,3 +215,6 @@ body:has(.pno) :is(.pad,.prompt){opacity:0!important;visibility:hidden!important
 /* 按鈕底：半透明的淡白，顏色留給小模型 */
 .dock button,.eye,.mb,.many .mb{background:#ffffff8c;box-shadow:0 2px 9px #1a2c5024}.dock button:is(:hover,:focus-visible),.eye:is(:hover,:focus-visible),.many .mb:hover,.many.open .mb{background:#ffffffd9;box-shadow:0 6px 14px #1a2c5033}.dock button:active{box-shadow:0 1px 4px #1a2c5033}.many.open .dock button{background:#f3ead6;box-shadow:none}.many.open .dock button:hover{background:#ffe9ad}.dock .i3{width:37px;height:37px}
 .opts button.tk.chat{background:#ffc9b8}.opts button.tk.chat:is(:hover,:focus-visible){background:#ffb09a}.tk.chat .i3{width:32px;height:32px}
+/* 捏捏的三個分頁 */
+.sq .top{gap:10px}.sq .tabs{flex:none;display:flex;gap:2px;padding:3px;border-radius:14px;background:var(--wash)}.sq .tabs button{min-height:36px;padding:.25em .85em;border-radius:11px;color:var(--ink)}.sq .tabs [aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #2c2a4a26;font-weight:700}.pno.sq .say{flex:1;min-width:0;font-size:.92rem;line-height:1.35}.pno.sq .songs{margin-top:8px}.pno.sq .ctl{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pno.sq .ctl .go{background:var(--star);margin-left:auto}
+@media(max-width:480px){.pno.sq .say{font-size:.82rem}.sq .tabs button{padding:.25em .6em}}
