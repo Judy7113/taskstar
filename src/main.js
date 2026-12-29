@@ -377,6 +377,7 @@ class World {
       n.p.y = damp(n.p.y, Math.max(this.flo(n.p), -0.8), 14, dt); n.a.lookAt(d < 5 ? P.p : null); this.sync(n);
   }
   camera(dt) {
+    if (this.dive.sea?.cam) return this.dive.sea.view(dt);
     const P = this.player, o = this.orb; let pos, look, k = 9; const T = v(P.p.x, (P.dive ? P.p.y - 0.45 : Math.max(P.p.y, -0.6)) + (this.riding ? 2 : 1.15), P.p.z); const asp = innerWidth / innerHeight, nar = asp < 0.8 ? 1.25 : 1;
     if (this.mode === 'title') { const c = this.stage?.T >= 0 ? this.stage.view() : { pos: v(0, 3, 40), look: v(0, 2, 0), focus: v(0, 0, 0) }; pos = c.pos; look = c.look; this.focus.copy(c.focus); k = 200; }
     else if (this.cine && !this.cine.toPlay) { const c = this.cine; c.t += dt; const q = smooth(0, 2.2, c.t) * (1 - smooth(c.dur - 1.6, c.dur, c.t)); pos = c.p0.clone().lerp(c.p1, q); look = c.l0.clone().lerp(c.l1, q); this.focus.copy(look); k = 60; }
