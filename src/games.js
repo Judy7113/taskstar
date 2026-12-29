@@ -21,7 +21,7 @@ export const BEST = (id, n) => (GAMES[id].lower ? sec(n) : n + (GAMES[id].unit |
 export class Games {
   constructor(w) { this.w = w; this.cur = null; }
   start(id, host) {
-    const w = this.w, D = GAMES[id]; if (this.cur || !D || w.mode !== 'play') return; if (w.riding) w.ride(false); w.jarCam = null; w.moveTo = null; w.player.sp = 0; w.player.a.play('idle'); w.ui.look(false); w.ui.closeAll();
+    const w = this.w, D = GAMES[id]; if (this.cur || !D || w.mode !== 'play') return; if (w.riding) w.ride(false); w.jarCam = null; w.moveTo = null; w.near = null; w.player.sp = 0; w.player.a.play('idle'); w.ui.look(false); w.ui.closeAll();
     const g = this.cur = Object.assign(Object.create(D), { id, w, host, score: 0, t: 0, phase: 'ready', objs: new THREE.Group(), orb: { ...w.orb } }); w.scene.add(g.objs); if (host) { host.busy = true; host.tgt = null; host.hold = 0; } if (g.setup() === false) { this.clean(); return; }
     document.body.classList.add('gaming'); document.body.classList.toggle('still', !!D.still); w.snap = true; this.hud(g); this.count(g, () => { g.phase = 'play'; g.go?.(); });
   }

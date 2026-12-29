@@ -23,6 +23,9 @@ import { House } from './house.js';
 import { Fishing } from './fish.js';
 import { Pier } from './pier.js';
 import { Dive } from './dive.js';
+import { Tea, Honey, Sand } from './crafts.js';
+import { Koi, Scope, Coin } from './peek.js';
+const CRAFT = { tea: Tea, honey: Honey, sand: Sand };
 import { Plot } from './plot.js';
 import { Vista } from './vista.js';
 import { Attic } from './attic.js';
@@ -200,13 +203,17 @@ class World {
   starJet(it, n) {
     const P = this.player, a = P.p.clone().add(v(0, 1.1, 0)), b = v(it.d.x, it.d.y + 1.2, it.d.z); for (let i = 0; i < n; i++) { const m = new THREE.InstancedMesh(tierGeo(1 + i % 3), getStarMats()[i % 3], 1); m.setMatrixAt(0, new THREE.Matrix4()); m.setColorAt(0, new THREE.Color(['#ffd95e', '#ff9dc0', '#8fd3ff', '#a8e6a1'][i % 4])); m.frustumCulled = false; m.visible = false; this.scene.add(m); const an = Math.random() * 6.28, R = 0.8 + Math.random(); tween(0.75, (k) => { m.visible = true; const e = k * k * (3 - 2 * k); m.position.lerpVectors(a, b, e); m.position.x += Math.cos(an + k * 5) * R * Math.sin(k * Math.PI); m.position.z += Math.sin(an + k * 5) * R * Math.sin(k * Math.PI); m.position.y += Math.sin(k * Math.PI) * 2.2; m.rotation.set(k * 9, k * 7, 0); m.scale.setScalar(0.8 * (1 - k * k * 0.5)); }, () => { this.scene.remove(m); m.dispose(); this.fx.sparkle(b, 6, '#ffd95e', 3); sfx('star', i % 8); }, i * 0.06); }
   }
+  /* 桌上動手做的：泡茶、收蜂蜜、刷沙子 */
+  craft(k, after) { if (this.busy > 0) return; this.busy = 0.5; this.ui.fade(true); wait(0.45, () => { this.ui.fade(false); this.host = { w: this, toy: null }; const c = ((this.crafts ||= {})[k] ||= new CRAFT[k](this.host)); c.h = this.host; c.open(after); }); }
+  feedKoi(p, fish) { (this.koi ||= new Koi()).start(this, p, fish); }
+  lookScope(p) { (this.scope ||= new Scope()).start(this, p); }
   use(it) {
     const { d } = it, P = this.player, S = st.S; sfx('ui');
     if (d.type === 'jar') return this.openJar(); if (d.type === 'board') return this.ui.panel('tasks'); if (d.type === 'campfire') return this.ui.focusSetup(it); if (d.type === 'observatory') return this.ui.panel('stars');
     if (d.type === 'lamp') { it.off = !it.off; sfx('clink', it.off ? 0 : 5); this.fx.sparkle(this.builder.world(d, 0, 0, 2.2), 8); return; }
     if (d.type === 'garden') { P.yaw = Math.atan2(d.x - P.p.x, d.z - P.p.z); P.a.play('work', 0.8); this.busy = 0.5; this.ui.fade(true); return wait(0.45, () => { this.ui.fade(false); this.host = { w: this, toy: null }; (this.plot ||= new Plot(this.host)).h = this.host; this.plot.setup(d, false, (wet) => { this.builder.rebuild(it); if (wet) { this.did('garden'); this.bear.a.play('cheer', 1.6); } }).open(); }); }
     if (d.type === 'windmill') { const per = [8, 5, 3][d.tier - 1] * 36e5, base = d.mill || (d.mill = Date.now()), n = Math.min(6, Math.floor((Date.now() - base) / per)); if (!n) { const m = Math.ceil((per - (Date.now() - base)) / 6e4); save(); return this.ui.toast(`星塵還在攢，大約 ${m > 60 ? Math.floor(m / 60) + ' 小時 ' + (m % 60) + ' 分' : m + ' 分'}後有一顆。`); } d.mill = base + n * per; st.deposit(Array.from({ length: n }, () => st.mkStar('rest', { t: '風車收來的星塵', d: Date.now(), k: 'rest' }))); return; }
-    if (d.type === 'fountain') { const all = [...replies.cheer, ...replies.selfcare], k = [...dayKey()].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 3); this.water.ripple(d.x, d.z); this.fx.water(v(d.x, d.y + 1, d.z), 16, 3); sfx('bell'); return this.ui.dialog({ name: '水面上的字', text: all[Math.abs(k) % all.length], options: [['收進心裡', () => { S.bear.happy = Math.min(100, S.bear.happy + 3); save(); }]] }); }
+    if (d.type === 'fountain') { const all = [...replies.cheer, ...replies.selfcare], k = [...dayKey()].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 3); this.water.ripple(d.x, d.z); this.fx.water(v(d.x, d.y + 1, d.z), 16, 3); const words = () => this.ui.dialog({ name: '水面上的字', text: all[Math.abs(k) % all.length], options: [['收進心裡', () => { S.bear.happy = Math.min(100, S.bear.happy + 3); save(); }]] }); return (this.coin ||= new Coin()).start(this, d, words); }
     if (this.extras.use(it)) return; if (d.type === 'swing') return this.swingMenu(it); if (d.type === 'cottage') return this.cottage(it);
   }
   manage(it) { const { d, bp } = it, cost = this.builder.nextCost(d), site = this.builder.isSite(d), o = []; if (cost) { const T = this.builder.top(d), c1 = this.builder.upCost(d), cT = this.builder.upCost(d, T), miss = (c) => (st.wealth() < c ? `，還差 ${c - st.wealth()}` : ''); if (T > d.tier + 1) o.push([`一鍵升到最高（${cT} 星光${miss(cT)}）`, () => this.growUp(it, T)]); o.push([`${d.tier ? `升到第 ${d.tier + 1} 階` : '一鍵蓋好'}（${c1} 星光${miss(c1)}）`, () => this.growUp(it)]); } if (!bp.fixed) { o.push(['搬到別的地方', () => this.startBuild(d.type, it)]); o.push([d.tier ? '拆掉，退回星光' : '不蓋了，退回星光', () => this.takeBack(it)]); } o.push(['沒事', () => {}]); this.ui.dialog({ name: `${bp.name}${d.tier ? `　第 ${d.tier} 階` : ''}`, text: cost && !site ? `下一階：${bp.perk?.[d.tier] || ''}` : bp.desc, options: o }); }
@@ -345,7 +352,7 @@ class World {
     this.stepA = (this.stepA || 0) + P.sp * dt; if (this.stepA > (this.riding ? 1.5 : 0.95) && P.ground && P.p.y > -1) { this.stepA = 0; const h = this.flo(P.p); if (P.dive) { /* 水下的划水聲在 dive.js */ } else if (h < 0.02) { sfx(P.swim ? 'paddle' : 'splash'); this.water.ripple(P.p.x, P.p.z, 0.8); this.fx.water(P.p.clone().setY(0.05), 3, 1.2); } else { sfx(h < 0.8 ? 'sand' : 'step'); if (run) this.fx.puff(P.p, 2, 0.28, h < 0.8 ? '#f2dcae' : '#eef0d0'); } }
     if (P.sp > 0.6 && !(this.camT > 0) && !this.games.cur?.fixed) { const beh = P.yaw + Math.PI, d = Math.atan2(Math.sin(beh - this.orb.yaw), Math.cos(beh - this.orb.yaw)); if (Math.abs(d) < 2.4) this.orb.yaw += Math.sin(d) * dt * 0.55; } this.camT = Math.max(0, (this.camT || 0) - dt);
     this.idle = P.sp > 0.1 || locked ? 0 : this.idle + dt; if (this.idle > 14 && P.a.pose === 'idle' && !this.riding && P.ground && !P.swim) { this.idle = 4; P.a.play(pick(['wave', 'think', 'star']), 1.8); }
-    this.near = this.ui.modal ? null : P.swim && !this.riding ? this.dive.cand() : this.candidates()[0]; if (this.holdAct && !(K.e || this.touchE)) this.holdAct = false; if (this.holdAct && this.near?.hold) this.near.act();
+    this.near = this.ui.modal || this.games.cur ? null : P.swim && !this.riding ? this.dive.cand() : this.candidates()[0]; if (this.holdAct && !(K.e || this.touchE)) this.holdAct = false; if (this.holdAct && this.near?.hold) this.near.act();
     this.talking = this.ui.modal ? this.talking : null;
   }
   collide(p, r, skip, solid) { this.builder.push(p, r); this.scenery.collide(p, r, this.circ); for (const t of this.flora.trees) if (!t.gone) this.circ(p, t.x, t.z, t.r + r - 0.06); for (const t of this.flora.rocks) if (!t.gone && t.s > 0.42) this.circ(p, t.x, t.z, t.r + r - 0.12); if (this.moor) this.circ(p, this.moor.x, this.moor.z, 1.25 + r); if (solid) return; for (const m of this.movers) if (m !== skip && m.p !== p && !m.seat) this.circ(p, m.p.x, m.p.z, (m.id === 'bear' ? 0.55 : 0.42) + r); }
@@ -377,7 +384,7 @@ class World {
       n.p.y = damp(n.p.y, Math.max(this.flo(n.p), -0.8), 14, dt); n.a.lookAt(d < 5 ? P.p : null); this.sync(n);
   }
   camera(dt) {
-    if (this.dive.sea?.cam) return this.dive.sea.view(dt);
+    if (this.dive.sea?.cam) return this.dive.sea.view(dt); if (this.peek) return this.peek.view(dt);
     const P = this.player, o = this.orb; let pos, look, k = 9; const T = v(P.p.x, (P.dive ? P.p.y - 0.45 : Math.max(P.p.y, -0.6)) + (this.riding ? 2 : 1.15), P.p.z); const asp = innerWidth / innerHeight, nar = asp < 0.8 ? 1.25 : 1;
     if (this.mode === 'title') { const c = this.stage?.T >= 0 ? this.stage.view() : { pos: v(0, 3, 40), look: v(0, 2, 0), focus: v(0, 0, 0) }; pos = c.pos; look = c.look; this.focus.copy(c.focus); k = 200; }
     else if (this.cine && !this.cine.toPlay) { const c = this.cine; c.t += dt; const q = smooth(0, 2.2, c.t) * (1 - smooth(c.dur - 1.6, c.dur, c.t)); pos = c.p0.clone().lerp(c.p1, q); look = c.l0.clone().lerp(c.l1, q); this.focus.copy(look); k = 60; }
