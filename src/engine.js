@@ -24,7 +24,7 @@ export class Engine {
   constructor(canvas) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap; this.r.toneMapping = THREE.NoToneMapping; this.r.outputColorSpace = THREE.LinearSRGBColorSpace;
-    this.scale = Math.min(devicePixelRatio || 1, 1.5); this.maxScale = this.scale; this.hist = []; this.ms = 16; this.level = 'mid'; this.auto = true; this.cool = 3; this.stress = 0;
+    this.scale = Math.min(devicePixelRatio || 1, 1.5); this.maxScale = this.scale; this.hist = []; this.ms = 16; this.level = 'mid'; this.auto = true; this.floor = 0.62; this.cool = 3; this.stress = 0;
     this.chains = new Map(); this.w = this.h = 0; this.stale = false;
     /* 顯示卡重置：先存檔，回來後直接站在自己的島上，不留在黑畫面 */
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.onLost?.(); });
@@ -42,10 +42,10 @@ export class Engine {
     for (const o of this.chains.values()) { this.size(o); if (o.cam.isPerspectiveCamera) { o.cam.aspect = w / h; o.cam.updateProjectionMatrix(); } }
   }
   setAO(on) { for (const o of this.chains.values()) if (o.ao) { o.ao.enabled = on; o.rp.enabled = !on; } }
-  /* 自動調整解析度：只動裡面的暫存畫面，畫布本身不重設，所以不會閃黑。看中位數，偶爾卡一下不算 */
+  /* 真的跑不動時先減遠處的草和影子的更新，解析度不會低於 floor，畫面不會變糊。只動裡面的暫存畫面，畫布本身不重設，所以不會閃黑。看中位數，偶爾卡一下不算 */
   adapt(dt) {
     if (!this.auto || dt > 0.2) return; const H = this.hist; H.push(dt * 1000); this.cool -= dt; if (H.length < 50) return; const m = [...H].sort((a, b) => a - b)[25]; this.ms = m; H.length = 0; if (this.cool > 0 || m <= 22.5) return;
-    const lo = Math.min(0.62, this.maxScale); if (this.stress < 3 && (this.stress < 1 || this.scale <= lo + 0.01)) { this.stress++; this.onStress?.(this.stress); } else if (this.scale > lo + 0.01) { this.scale = clamp(this.scale * (m > 34 ? 0.76 : 0.87), lo, this.maxScale); for (const o of this.chains.values()) this.size(o); } else return; this.cool = 1.5; this.onTune?.();
+    const lo = Math.min(this.floor, this.maxScale); if (this.stress < 3 && (this.stress < 1 || this.scale <= lo + 0.01)) { this.stress++; this.onStress?.(this.stress); } else if (this.scale > lo + 0.01) { this.scale = clamp(this.scale * (m > 34 ? 0.76 : 0.87), lo, this.maxScale); for (const o of this.chains.values()) this.size(o); } else return; this.cool = 1.5; this.onTune?.();
   }
   /* 進場前先把每種材質編好，玩的時候第一次看到才不會頓 */
   render(scene) { if (this.lost) return; if (this.stale || innerWidth !== this.w || innerHeight !== this.h) { this.stale = false; this.resize(); } this.chains.get(scene).c.render(); }
