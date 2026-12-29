@@ -73,4 +73,10 @@ export const answer = (id, ok) => rpc('friend_answer', { p_id: id, p_ok: ok });
 export const unfriend = (id) => rpc('friend_remove', { p_id: id });
 export const send = (id, kind, body = '') => rpc('send', { p_to: id, p_kind: kind, p_body: body });
 export const feed = (id) => rpc('posts_of', { p_id: id });
+/* 一座島一個房間：誰能進來由資料庫檢查（島主本人，或已經互加的好友） */
+export async function room(owner, me, cb) {
+  await sb.realtime.setAuth(); const ch = sb.channel('isle:' + owner, { config: { private: true, broadcast: { self: false }, presence: { key: me.id } } }); let up = false;
+  ch.on('presence', { event: 'sync' }, () => cb.who(Object.values(ch.presenceState()).map((a) => a[0]))).on('broadcast', { event: 'm' }, (m) => cb.msg(m.payload)).subscribe((s) => { if (s === 'SUBSCRIBED') { up = true; ch.track(me); } else if (s !== 'CLOSED' || up) cb.lost(); });
+  return { send: (m) => { if (up) ch.send({ type: 'broadcast', event: 'm', payload: m }); }, close: () => { up = false; sb.removeChannel(ch); } };
+}
 export function start() { if (!user) return; bus.on('saved', () => soon()); addEventListener('visibilitychange', () => { if (document.hidden) push(); }); soon(1500); }

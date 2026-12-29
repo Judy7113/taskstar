@@ -127,4 +127,15 @@ drop policy if exists "proofs delete own" on storage.objects;
 create policy "proofs upload own" on storage.objects for insert to authenticated with check (bucket_id = 'proofs' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "proofs read own or friend" on storage.objects for select to authenticated using (bucket_id = 'proofs' and app.can_see(name));
 create policy "proofs delete own" on storage.objects for delete to authenticated using (bucket_id = 'proofs' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- 同島一起玩：房間名稱是 isle:島主id，只有島主本人和已經互加的好友能進去
+create or replace function app.can_join(t text) returns boolean language sql stable security definer set search_path = '' as $$
+  select auth.uid() is not null and t like 'isle:%' and (substr(t, 6) = auth.uid()::text
+    or exists (select 1 from app.friends f where f.ok and ((f.a = auth.uid() and f.b::text = substr(t, 6)) or (f.b = auth.uid() and f.a::text = substr(t, 6))))) $$;
+revoke execute on function app.can_join(text) from public, anon;
+grant execute on function app.can_join(text) to authenticated;
+drop policy if exists "isle listen" on realtime.messages;
+drop policy if exists "isle talk" on realtime.messages;
+create policy "isle listen" on realtime.messages for select to authenticated using (extension in ('broadcast', 'presence') and app.can_join((select realtime.topic())));
+create policy "isle talk" on realtime.messages for insert to authenticated with check (extension in ('broadcast', 'presence') and app.can_join((select realtime.topic())));
 notify pgrst, 'reload schema';
