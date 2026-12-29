@@ -227,3 +227,4 @@ body:has(.pno) :is(.pad,.prompt){opacity:0!important;visibility:hidden!important
 /* 花圃每一格的小牌子 */
 .ptags>div{position:absolute;left:0;top:0;min-width:74px;padding:3px 9px 5px;border-radius:11px;background:#fffaf0f0;color:var(--ink);font-size:.8rem;text-align:center;pointer-events:none;white-space:nowrap}.ptags b{font-weight:600}.ptags i{display:block;height:5px;margin-top:2px;border-radius:9px;background:#0000001c;overflow:hidden}.ptags u{display:block;height:100%;background:#7fb55c;border-radius:9px}.ptags .ok{background:#ffe08a}.ptags .dry b{color:#b8562f}.ptags .no i{visibility:hidden}.ptags .no{opacity:.7}.sq .seeds small{color:var(--soft);font-size:.78rem}.pno.sq .seeds[hidden]{display:none!important}
 @media(max-width:480px){.ptags>div{font-size:.72rem;min-width:62px;padding:2px 6px 4px}}
+.pno.sq .sub{width:max-content;margin:2px 0 8px}.pno.sq .sub[hidden]{display:none}

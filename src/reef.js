@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit } from './blueprints.js';
 import { kitMesh } from './pier.js';
-import { heightAt, slopeAt } from './terrain.js';
+import { heightAt, slopeAt, REGIONS } from './terrain.js';
+const ponds = () => [['marsh', 0, 0, 8, 170]].map(([id, x, z, R, n]) => { const g = REGIONS.find((q) => q.id === id); return g.up > 0.99 && [g.x + x, g.z + z, R, n]; }).filter(Boolean);
 import { U, TAU, rng, GLSL_NOISE } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h), UP = V(0, 1, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), PI = Math.PI;
@@ -68,6 +69,8 @@ export class Reef {
       for (let i = 0; i < 9; i++) { const a = ang + r() * 2.2, d = 2.7 + r() * 1.3; put('grass', c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, 0.8 + r() * 0.7); } }
     for (let n = 0; n < 17; n++) { const c = free(-3.4, 1.4, 0.8); if (!c) break; beds.push({ ...c, r: 2 }); for (let i = 0; i < 20; i++) { const d = 0.5 * Math.sqrt(i + 0.5), a = i * 2.4; put('kelp', c.x + Math.cos(a) * d + r() * 0.3, c.z + Math.sin(a) * d + r() * 0.3, 0.75 + r() * 0.65, { tall: 3.4 }); } for (let i = 0; i < 12; i++) { const a = r() * TAU, d = 1 + r() * 2; put('grass', c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, 0.8 + r() * 0.8); } }
     for (let n = 0; n < 42; n++) { const c = free(-2.3, 0.4, 0.9); if (!c) break; for (let i = 0; i < 24; i++) { const d = 0.42 * Math.sqrt(i + 0.5), a = i * 2.4; put('grass', c.x + Math.cos(a) * d * 1.5 + r() * 0.25, c.z + Math.sin(a) * d + r() * 0.25, 0.7 + r() * 0.8); } }
+    // 島上的池塘底：水草、石頭、海葵一樣的小花
+    for (const [x0, z0, R, n] of ponds()) for (let i = 0; i < n; i++) { const a = i * 2.4, d = R * Math.sqrt((i + 0.5) / n); put(i % 13 === 0 ? 'rock' : i % 9 === 0 ? 'shell' : i % 7 === 0 ? 'branch' : 'grass', x0 + Math.cos(a) * d + r() * 0.4, z0 + Math.sin(a) * d + r() * 0.4, i % 13 ? 0.6 + r() * 0.7 : 0.4 + r() * 0.3); }
     for (const k in this.m) { const m = this.m[k]; const n = cnt[k] || 0; m.userData.all = { n, m: m.instanceMatrix.array.slice(0, n * 16), c: m.instanceColor?.array.slice(0, n * 3) }; } this.at = null;
     let n = 0; for (let t = 0; t < 900 && n < 190; t++) { const a = r() * TAU, d = 18 + r() * 82, x = Math.cos(a) * d, z = Math.sin(a) * d, h = heightAt(x, z); if (h > -2.4) continue; M.compose(V(x, 0, z), Q.identity(), V(0.5 + r() * 1.5, -h * 0.98, 1)); this.sh.setMatrixAt(n++, M); } this.sh.count = n; this.sh.instanceMatrix.needsUpdate = true;
   }

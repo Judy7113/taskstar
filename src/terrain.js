@@ -59,7 +59,7 @@ const SHAPE = {
     const d = hyp(x + 2.5, z + 4.5) + noise2(x * 0.5, z * 0.5) * 0.5, rib = Math.sin(Math.atan2(z + 4.5, x + 2.5) * 9) * 0.28 * smooth(6.8, 4.5, d) * smooth(1.8, 3, d); q += 7.6 * smooth(8.2, 2.3, d) ** 1.5 + rib * 1.4; q = lerp(q, 7.6, smooth(2.6, 1.5, d));
     for (const p of SPA) { const e = hyp(x - p[0], z - p[1]) + noise2(x * 0.9, z * 0.9) * 0.18; if (e < p[2] + 1.7) { q = lerp(q, p[3] + 0.16, smooth(p[2] + 1.7, p[2] + 0.35, e)); q = lerp(q, p[3] - 0.5, smooth(p[2] + 0.12, p[2] - 0.55, e)); } } return q; },
   bamboo: (x, z, s, q) => Math.min(q, lerp(-0.4, Math.max(q, -0.4), smooth(0.5, 3, Math.abs(brook(x, z))))),
-  marsh: (x, z, s, q) => { const d = hyp(x, z) + noise2(x * 0.4, z * 0.4) * 0.9, k = Math.sin(x * 0.9 + Math.sin(z * 0.7) * 1.6) * Math.sin(z * 0.8 + 1.3); return lerp(q, d > 7 && k > 0.45 && Math.abs(z + 5.2) > 3.4 ? 0.2 : -1, smooth(11, 9.4, d)); },
+  marsh: (x, z, s, q) => { const d = hyp(x, z) + noise2(x * 0.4, z * 0.4) * 0.9, k = Math.sin(x * 0.9 + Math.sin(z * 0.7) * 1.6) * Math.sin(z * 0.8 + 1.3); return lerp(q, d > 7 && k > 0.45 && Math.abs(z + 5.2) > 3.4 ? 0.2 : -1 - 0.95 * smooth(9.2, 6.2, d), smooth(11, 9.4, d)); },
   forest: (x, z, s, q) => pond(x, z, 5.6, -7, 4.4, -0.75, q),
   beach: (x, z, s, q) => q + Math.max(0, Math.sin(x * 0.55 + z * 0.3 + Math.sin(z * 0.4))) * 0.32 * smooth(0.12, 0.3, s),
   high: (x, z, s, q) => q + 2.5 * smooth(0.46, 0.57, s),
