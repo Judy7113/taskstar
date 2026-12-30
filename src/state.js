@@ -19,7 +19,7 @@ const fresh = () => ({
 });
 export let S = fresh();
 export function load() {
-  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 3) { const f = fresh(); S = { ...f, ...r, bag: { ...f.bag, ...r.bag }, bear: { ...f.bear, ...r.bear }, home: { ...f.home, ...r.home }, settings: { ...f.settings, ...r.settings } }; /* 一律先用最漂亮的畫質；之後自己改過設定就聽自己的 */ if (!r.settings?.hd) S.settings.quality = 'high'; if (r.map !== MAP) { moveIsle(S); S.map = MAP; } } } catch { /* 壞掉的存檔就重新開始 */ }
+  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 3) { const f = fresh(); S = { ...f, ...r, bag: { ...f.bag, ...r.bag }, bear: { ...f.bear, ...r.bear }, home: { ...f.home, ...r.home }, settings: { ...f.settings, ...r.settings } }; /* 一律先用最漂亮的畫質；之後自己改過設定就聽自己的 */ if (!r.settings?.hd) S.settings.quality = 'high'; if (r.map !== MAP) { moveIsle(S, r.map === 2); S.map = MAP; } } } catch { /* 壞掉的存檔就重新開始 */ }
   S.look = fixLook(S.look, S.coat); goVisit();
   newDay();
   const h = (Date.now() - (S.last || Date.now())) / 36e5; S.bear.full = Math.max(8, S.bear.full - h * 3);

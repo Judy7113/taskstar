@@ -10,9 +10,10 @@ export const THINGS = {
   apple: ['蘋果', '顆', '搖一搖結了果子的樹'], flower: ['花', '朵', '幫花圃澆水'], shell: ['貝殼', '個', '沿著沙灘走走'], pearl: ['珍珠', '顆', '潛到海底，打開大貝殼'],
   acorn: ['橡果', '顆', '搖一搖葉子茂密的大樹'], cone: ['松果', '顆', '搖一搖森林裡的針葉樹', 'forest'], coconut: ['椰子', '顆', '搖一搖海灣的椰子樹', 'beach'], ginkgo: ['銀杏葉', '片', '搖一搖銀杏樹'], maple: ['楓葉', '片', '搖一搖紅葉樹', 'maple'], petal: ['櫻花瓣', '片', '搖一搖櫻花樹', 'bloom'], starleaf: ['藍星葉', '片', '搖一搖會發光的藍樹', 'atoll'],
   honey: ['蜂蜜', '罐', '每天去薰衣草丘看看蜂箱', 'laven'], bleaf: ['竹葉', '片', '搖一搖竹子', 'bamboo'], catkin: ['柳條', '枝', '搖一搖水邊的柳樹', 'marsh'],
-  glass: ['海玻璃', '塊', '到晨霧漁港翻翻魚箱旁邊的網子', 'harbor'], seed: ['葵花籽', '把', '到向日葵田搖一搖白樺樹，或敲敲大向日葵', 'sunny'], icicle: ['冰柱', '根', '敲一敲極地冰原的冰拱門', 'frost'], prickly: ['仙人掌果', '顆', '小心地敲一敲紅岩峽谷的仙人掌', 'canyon'], spore: ['發光孢子', '團', '搖一搖菇菇谷的大蘑菇', 'fungi'],
+  glass: ['海玻璃', '塊', '到晨霧漁港翻翻魚箱旁邊的網子', 'harbor'], seed: ['葵花籽', '把', '到向日葵田搖一搖白樺樹', 'sunny'], icicle: ['冰柱', '根', '敲一敲極地冰原的冰拱門', 'frost'], prickly: ['仙人掌果', '顆', '小心地敲一敲紅岩峽谷的仙人掌', 'canyon'], spore: ['發光孢子', '團', '搖一搖菇菇谷的大蘑菇', 'fungi'],
+  candy: ['棉花糖', '朵', '每天去遊樂園的棉花糖攤', 'fair'], relic: ['彩色陶片', '片', '到古城遺跡翻翻石堆', 'ruins'], tealeaf: ['茶葉', '把', '到梯田茶園翻翻曬茶葉的竹盤', 'tea'], dust: ['星塵', '瓶', '到星空花園的星星池舀一瓶', 'astro'],
 };
-export const FROM = { oak: 'acorn', pine: 'cone', palm: 'coconut', ginkgo: 'ginkgo', amber: 'maple', sakura: 'petal', star: 'starleaf', cypress: 'cone', bamboo: 'bleaf', willow: 'catkin', birch: 'seed', cactus: 'prickly', glowcap: 'spore', redcap: 'spore' };
+export const FROM = { oak: 'acorn', pine: 'cone', palm: 'coconut', ginkgo: 'ginkgo', amber: 'maple', sakura: 'petal', star: 'starleaf', cypress: 'cone', bamboo: 'bleaf', willow: 'catkin', birch: 'seed', cactus: 'prickly', glowcap: 'spore', redcap: 'spore', topiary: 'acorn', banyan: 'bleaf', silver: 'starleaf' };
 const box = (k) => (FID[k] ? st.S.fish : k in st.S.bag ? st.S.bag : (st.S.keep ||= {}));
 export const have = (k) => box(k)[k] || 0;
 export const add = (k, n = 1) => { box(k)[k] = have(k) + n; save(); };

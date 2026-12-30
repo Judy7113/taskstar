@@ -120,6 +120,7 @@ export class Coach {
     if (q.k === 'flower') { const s = near([...w.builder.items.values()].filter((i) => i.d.type === 'garden' && i.d.tier).map((i) => i.d)); return s ? { ...s, t: '到花圃澆水' } : { no: '花要從花圃來。先打開「建造」，蓋一座花圃吧。' }; }
     if (q.k === 'pearl') { const s = near((w.dive.clams || []).filter((c) => c.p && !c.done).map((c) => c.p)) || { x: 0, z: 28 }; return { x: s.x, z: s.z, t: '潛下去找大貝殼' }; }
     if (q.k === 'honey') { const s = w.scenery.acts.find((a) => a.o.id === 'hive'); return s ? { x: s.x, z: s.z, t: '看看蜂箱' } : { no: '要等薰衣草丘升起來，才有蜂蜜。' }; }
+    const day = { glass: 'hnet', icicle: 'icicle', candy: 'candy', relic: 'relic', tealeaf: 'teatray', dust: 'dust' }[q.k]; if (day) { const s = w.scenery.acts.find((a) => a.o.id === day); return s ? { x: s.x, z: s.z, t: s.o.label } : { no: W.where(q.k) + '。那座島還沒升起來。' }; }
     const done = st.S.used.treeD === dayKey() ? st.S.used.trees || [] : [], sp = (t) => (q.k === 'apple' ? t.sp === 'oak' : W.FROM[t.sp] === q.k), T = w.flora.trees.filter((t) => !t.gone && sp(t)), s = near(T.filter((t) => q.k === 'apple' || !done.includes(Math.round(t.x) + ',' + Math.round(t.z))));
     return s ? { ...s, t: `搖一搖，有${nm}` } : { no: T.length ? '今天能搖的樹都搖過了，明天再來。' : `島上還沒有會掉${nm}的樹。到「建造」的「種樹」看看，或等小島再升級。` };
   }

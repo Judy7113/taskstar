@@ -11,7 +11,7 @@ export function unpack(a) {
   const lands = [], used = new Set(); for (const l of arr(a[5], 12)) { const slot = num(l[0], 0, 11); if (!used.has(slot)) { used.add(slot); lands.push({ slot, kind: at(LA, l[1]) }); } }
   const b = arr(a[3], 90).map((q, i) => ({ id: 'v' + i, type: at(TYPES, q[0]), x: num(q[1], -1440, 1440) / 10, z: num(q[2], -1440, 1440) / 10, rot: num(q[3], 0, 63) / 10, tier: num(q[4], 1, BLUEPRINTS[at(TYPES, q[0])].cost.length), light: 0 })), jar = b.find((q) => q.type === 'jar'); if (jar) jar.id = 'jar'; else b.unshift({ id: 'jar', type: 'jar', x: 0, z: 0, rot: 0, tier: 1, light: 0 });
   const isle = { seenLevel: num(a[0], 1, 23), isles: num(a[0], 1, 23), season: at(SE, a[1]), sky: at(SK, a[2]), buildings: b, planted: arr(a[4], 60).map((t, i) => ({ sp: at(TR, t[0]), x: num(t[1], -1440, 1440) / 10, z: num(t[2], -1440, 1440) / 10, s: 0.9 + (i * 7 % 5) * 0.07, rot: i })), lands };
-  return a[6] === MAP ? isle : moveIsle(isle);
+  return a[6] === MAP ? isle : moveIsle(isle, a[6] === 2);
 }
 const B = (l) => [['jar', 0, 0, 0, 2], ['board', -4.6, -1.6, 0.55, 1], ...l].map(([type, x, z, rot, tier], i) => ({ id: type === 'jar' ? 'jar' : 'n' + i, type, x, z, rot, tier, light: 0 }));
 const T = (sp, l) => l.map(([x, z], i) => ({ sp, x, z, s: 0.95 + (i % 4) * 0.08, rot: i * 1.3 }));

@@ -4,6 +4,8 @@ import { Engine } from './engine.js';
 import './lands1.js';
 import './lands2.js';
 import './folk2.js';
+import './lands3.js';
+import './folk3.js';
 import { Terrain, HALF, REGIONS, heightAt, paths, regionAt, soloHeight, slopeAt, addLand, zoned, syncZones, soloSlope } from './terrain.js';
 import { Sky, makeWater } from './sky.js';
 import { Grass, Flora } from './flora.js';
@@ -170,7 +172,7 @@ class World {
   seedShells() { this.shells.forEach((s) => this.scene.remove(s.m)); this.shells = []; const r = rng([...dayKey()].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)); this.shellG ||= (() => { const g = new THREE.SphereGeometry(0.17, 26, 12, 0, TAU, 0, Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + Math.sin(a * 13) * 0.07; p.setXYZ(i, p.getX(i) * k, p.getY(i) * 0.55, p.getZ(i) * k + 0.04); } g.computeVertexNormals(); return g; })(); const up = REGIONS.filter((q) => q.up > 0.9); for (let i = 0, n = 0; i < 9 && n < 900; n++) { const q = up[Math.floor(r() * up.length)], a = r() * TAU, d = q.r * (0.75 + r() * 0.4), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d, h = heightAt(x, z); if (h < 0.12 || h > 0.6) continue; const id = (st.guest ? st.guest.id : '') + 'shell' + i++; if (st.S.used[id] === dayKey()) continue; const m = new THREE.Mesh(this.shellG, new THREE.MeshPhysicalMaterial({ color: pick(['#ffd3c4', '#fff1dc', '#e7c6f0', '#bfe3f2'], r), roughness: 0.25, iridescence: 0.8, clearcoat: 1 })); m.position.set(x, h + 0.02, z); m.rotation.set(0.3, r() * 6, 0); m.castShadow = true; this.scene.add(m); this.shells.push({ id, m, x, z }); } }
   shakeTree(t) {
     const tk = st.S.used.treeD === dayKey() ? st.S.used.trees : (st.S.used.treeD = dayKey(), st.S.used.trees = []), id = Math.round(t.x) + ',' + Math.round(t.z), W1 = W.FROM[t.sp]; if (W1 && !tk.includes(id)) { tk.push(id); wait(1.3, () => this.gain(W1)); }
-    const p = this.player; p.a.play('work', 0.7); this.busy = 0.75; sfx('leaf'); U.uShake.value.set(t.x, t.y, t.z, 1); tween(0.9, (k) => { U.uShake.value.w = (1 - k) ** 1.5; }); const cols = { ginkgo: ['#ffe065', '#e0a51e'], star: ['#8fb0ff', '#b9e6ff'], oak: ['#8cc062', '#6fa950'], amber: ['#ffb14d', '#e07a3f'], pine: ['#5b9a6a', '#7fb884'], sakura: ['#ffc9da', '#ff9dc0', '#fff'], palm: ['#8cc062', '#b9d96f'], birch: ['#e6d35a', '#b9cc58'], cactus: ['#f08fb0', '#ffd0dc'], glowcap: ['#8ff0e0', '#c8fff2'], redcap: ['#ffd9a0', '#fff1d8'] }[t.sp] || ['#8cc062', '#b9cc58']; this.fx.leafFall(v(t.x, t.y + 2.3 * t.s, t.z), t.sp === 'sakura' ? 46 : 22, cols, 1.3); this.nature.shake(t);
+    const p = this.player; p.a.play('work', 0.7); this.busy = 0.75; sfx('leaf'); U.uShake.value.set(t.x, t.y, t.z, 1); tween(0.9, (k) => { U.uShake.value.w = (1 - k) ** 1.5; }); const cols = { ginkgo: ['#ffe065', '#e0a51e'], star: ['#8fb0ff', '#b9e6ff'], oak: ['#8cc062', '#6fa950'], amber: ['#ffb14d', '#e07a3f'], pine: ['#5b9a6a', '#7fb884'], sakura: ['#ffc9da', '#ff9dc0', '#fff'], palm: ['#8cc062', '#b9d96f'], birch: ['#e6d35a', '#b9cc58'], cactus: ['#f08fb0', '#ffd0dc'], glowcap: ['#8ff0e0', '#c8fff2'], redcap: ['#ffd9a0', '#fff1d8'], silver: ['#b9cdf5', '#e8f0ff'] }[t.sp] || ['#8cc062', '#b9cc58']; this.fx.leafFall(v(t.x, t.y + 2.3 * t.s, t.z), t.sp === 'sakura' ? 46 : 22, cols, 1.3); this.nature.shake(t);
     this.did('shake', Math.round(t.x * 10) + ',' + Math.round(t.z * 10));
     if (t.fruit) { let any = false; t.fruit.forEach((f, i) => { if (!f.on) return; any = true; f.on = false; f.at = Date.now(); this.dropApple(f.w.clone(), i * 0.12); }); t.refresh(); if (!any) this.ui.bubble(p.a, '蘋果還沒長回來，晚點再來。', 2); }
   }
@@ -290,7 +292,7 @@ class World {
   unvisit(id) { const m = this.npcs.find((n) => n.id === id); if (!m) return; this.fx.puff(m.p, 10, 1); this.scene.remove(m.a.group); this.npcs = this.npcs.filter((n) => n !== m); this.movers = this.movers.filter((n) => n !== m); }
   /* 上島：小船一路划到沙灘，跳下船就直接開始玩，中間不切黑畫面 */
   start(name) {
-    const S = st.S; if (name) S.name = name; initAudio(); this.goTod(this.tod0, 6.5); this.ui.letterbox(true); this.stage.leave((x, z, sd) => {
+    if (!this.stage || this.leaving) return; this.leaving = true; const S = st.S; if (name) S.name = name; initAudio(); this.goTod(this.tod0, 6.5); this.ui.letterbox(true); this.stage.leave((x, z, sd) => {
       const P = this.player, B = this.bear; this.moor = this.stage.dispose(true); this.stage = null; P.vy = 0; P.sp = 0; P.ground = true; P.p.set(x, heightAt(x, z), z); P.yaw = Math.PI; B.p.set(x + sd * 1.5, heightAt(x + sd * 1.5, z + 0.1), z + 0.1); B.yaw = Math.PI; B.sp = 0; this.sync(B); this.orb.yaw = 0.3; this.mode = 'cinema'; this.cine = { t: 0, toPlay: true }; P.a.play('cheer', 1.6); B.a.play('cheer', 1.6); this.ui.letterbox(false); wait(1.5, () => this.land());
     });
   }

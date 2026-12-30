@@ -13,9 +13,9 @@ import { toadstool, glowMat } from './lands2.js';
 
 const rand = (a, b) => a + Math.random() * (b - a), WD = '#8a6547', WD2 = '#a57d58', WH = '#f1ebdf';
 /* 遊戲中跟著手指或滑鼠：g.ptr = {x, y, down} */
-const follow = (g) => { const p = g.ptr = { x: innerWidth / 2, y: innerHeight / 2, down: false, seen: false }, ui = (e) => e.target?.closest?.('button,.gh'), set = (e) => { p.x = e.clientX; p.y = e.clientY; p.seen = true; }, L = { pointerdown: (e) => { if (ui(e)) return; set(e); p.down = true; g.grab?.(p); }, pointermove: (e) => { set(e); g.pull?.(p); }, pointerup: () => { if (p.down) { p.down = false; g.drop?.(p); } }, pointercancel: () => { p.down = false; } }; for (const k in L) addEventListener(k, L[k], true); g.unfollow = () => { for (const k in L) removeEventListener(k, L[k], true); }; };
+export const follow = (g) => { const p = g.ptr = { x: innerWidth / 2, y: innerHeight / 2, down: false, seen: false }, ui = (e) => e.target?.closest?.('button,.gh'), set = (e) => { p.x = e.clientX; p.y = e.clientY; p.seen = true; }, L = { pointerdown: (e) => { if (ui(e)) return; set(e); p.down = true; g.grab?.(p); }, pointermove: (e) => { set(e); g.pull?.(p); }, pointerup: () => { if (p.down) { p.down = false; g.drop?.(p); } }, pointercancel: () => { p.down = false; } }; for (const k in L) addEventListener(k, L[k], true); g.unfollow = () => { for (const k in L) removeEventListener(k, L[k], true); }; };
 const ray = new THREE.Raycaster(), P2 = new THREE.Vector2(), sea = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-const keepAll = (o) => { o.traverse((q) => { q.userData.keep = true; }); return o; };
+export const keepAll = (o) => { o.traverse((q) => { q.userData.keep = true; }); return o; };
 
 Object.assign(GAMES, {
   /* 晨霧漁港：把燈塔的光轉到迷路的船上 */

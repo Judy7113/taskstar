@@ -17,15 +17,20 @@ export const REGIONS = [
   { id: 'atoll', kind: 'atoll', name: '星光環礁', x: -47, z: 51, r: 17, h: 1.7, rough: 0.35, level: 10, link: 'bloom', zones: [[10.4, -3.4, 2.4, 1.5], ...[0, 1, 2, 3, 4].map((i) => { const a = 0.35 + i / 5 * Math.PI * 2; return [Math.cos(a) * 8.6, Math.sin(a) * 8.6, 1.3, 1.35]; })], tint: ['#6cae96', 0.85, '#eadff0'] },
   // 外圈的遠洋群島
   { id: 'laven', kind: 'laven', name: '薰衣草丘', x: 101, z: 8, r: 17.5, h: 2.5, rough: 0.35, level: 11, link: 'dande', zones: [[0, 5, 3.4, 2.5], [-6.6, -4.4, 3.8, 3], [6.8, -5.2, 2.5, 2.7]], tint: ['#a3ab66', 0.8] },
-  { id: 'ember', kind: 'ember', name: '溫泉火山', x: 63, z: -76, r: 18, h: 2.6, rough: 0.4, level: 12, link: 'spruce', zones: [[0.5, 7.4, 3.4, 2.5], [9, 0.6, 3.2], [-8.6, 5.2, 3], [-2.5, -4.5, 5], [6.6, -7.2, 2.4]], tint: ['#77705f', 0.9, '#6f665f'] },
-  { id: 'bamboo', kind: 'bamboo', name: '青竹谷', x: -60, z: -68, r: 17.5, h: 2.8, rough: 0.6, level: 13, link: 'maple', zones: [[2.2, 7, 3.7, 2.6], [-6.4, -3.8, 3.2, 3.2], [6.6, -5.6, 2.8, 3], [9.4, 7.6, 2.8, 2.3]], tint: ['#6f9a52', 0.85] },
+  { id: 'ember', kind: 'ember', name: '溫泉火山', x: -60, z: -68, r: 18, h: 2.6, rough: 0.4, level: 12, link: 'maple', zones: [[0.5, 7.4, 3.4, 2.5], [9, 0.6, 3.2], [-8.6, 5.2, 3], [-2.5, -4.5, 5], [6.6, -7.2, 2.4]], tint: ['#77705f', 0.9, '#6f665f'] },
+  { id: 'bamboo', kind: 'bamboo', name: '青竹谷', x: 63, z: -76, r: 17.5, h: 2.8, rough: 0.6, level: 13, link: 'spruce', zones: [[2.2, 7, 3.7, 2.6], [-6.4, -3.8, 3.2, 3.2], [6.6, -5.6, 2.8, 3], [9.4, 7.6, 2.8, 2.3]], tint: ['#6f9a52', 0.85] },
   { id: 'marsh', kind: 'marsh', name: '睡蓮濕地', x: -90, z: 68, r: 18, h: 1.95, rough: 0.25, level: 14, link: 'atoll', zones: [[11.8, -5.2, 2.6, 1.7]], tint: ['#7fae62', 0.85, '#cbbd8c'] },
   // 遠洋群島第二批
   { id: 'harbor', kind: 'harbor', name: '晨霧漁港', x: 36, z: 108, r: 17.5, h: 1.5, rough: 0.3, level: 15, link: 'crescent', zones: [[10.4, -1, 2.8, 4.6], [-5.4, 2.4, 3.6, 1.5], [1, 5.4, 2.4, 1.2]], tint: ['#8fa777', 0.85, '#d9cbb0'] },
   { id: 'sunny', kind: 'sunny', name: '向日葵田', x: 97, z: -30, r: 18, h: 2.1, rough: 0.3, level: 16, link: 'laven', zones: [[-3, 3.4, 7.8, 2.1], [9.6, -6.6, 3, 2.3], [-3.6, -10, 3.4, 2.5]], tint: ['#a8b256', 0.85] },
-  { id: 'frost', kind: 'frost', name: '極地冰原', x: 29, z: -101, r: 18, h: 1.9, rough: 0.45, level: 17, link: 'ember', zones: [[0, 4.4, 5.8, 1.9], [-8.6, -5, 3.2, 2.4], [8.4, -5.6, 3.6, 2.3], [-1, -10.4, 2.4, 1.5]], tint: ['#cbd8de', 0.9, '#e6e8e6'], climate: 'winter' },
+  { id: 'frost', kind: 'frost', name: '極地冰原', x: 29, z: -101, r: 18, h: 1.9, rough: 0.45, level: 17, link: 'spruce', zones: [[0, 4.4, 5.8, 1.9], [-8.6, -5, 3.2, 2.4], [8.4, -5.6, 3.6, 2.3], [-1, -10.4, 2.4, 1.5]], tint: ['#cbd8de', 0.9, '#e6e8e6'], climate: 'winter' },
   { id: 'canyon', kind: 'canyon', name: '紅岩峽谷', x: -99, z: -43, r: 18, h: 2, rough: 0.35, level: 18, link: 'maple', zones: [[1, 1, 5.6, 2], [-9, -2.2, 2.6, 2], [11, 3.8, 3, 1.9]], tint: ['#c98a58', 0.92, '#e9bd8c'], rock: ['#b4583a', '#d98a5c'] },
   { id: 'fungi', kind: 'fungi', name: '菇菇谷', x: -56, z: 90, r: 18, h: 2.1, rough: 0.4, level: 19, link: 'atoll', zones: [[0, 1.4, 4, 1.8], [-8, -4.6, 3.2, 2.6], [7.2, -5.4, 3.6, 2.4]], tint: ['#5f8f72', 0.88, '#cfc4bb'] },
+  // 遠洋群島第三批
+  { id: 'fair', kind: 'fair', name: '星光遊樂園', x: 102, z: 45, r: 18, h: 1.9, rough: 0.25, level: 20, link: 'laven', zones: [[0.4, 5.4, 4.4, 1.9], [-8.4, -4.4, 4, 2.1], [6.6, -5.6, 4.2, 2.1], [-7.6, 6.6, 2.4, 1.9], [9.6, 4.6, 2]], tint: ['#97bb6a', 0.85] },
+  { id: 'ruins', kind: 'ruins', name: '古城遺跡', x: -35, z: -102, r: 18, h: 2.2, rough: 0.45, level: 21, link: 'ember', zones: [[1.6, 3.4, 4.4, 2.2], [2.4, -9.4, 3.8, 5.6], [-10.6, 5, 2.4, 2], [-7, -2.3, 3, 2.2], [9.4, -3.4, 2.8], [9.6, 6.4, 2], [1.2, 11.4, 2.4]], tint: ['#7a9c5a', 0.88, '#d8cbaa'] },
+  { id: 'tea', kind: 'tea', name: '梯田茶園', x: 70, z: 72, r: 18, h: 1.7, rough: 0.25, level: 22, link: 'fair', zones: [[1, 8.6, 4, 1.8], [-9, 5, 3, 1.9], [3, -10.4, 2.6, 7.1], [6.8, 9.4, 2.4], [11.4, 6.4, 1.8], [1.5, 14, 4.6]], tint: ['#83a854', 0.9] },
+  { id: 'astro', kind: 'astro', name: '星空花園', x: -111, z: 22, r: 18, h: 2, rough: 0.3, level: 23, link: 'marsh', zones: [[1, 2.6, 4.4, 2], [-8.4, -5, 3.6, 3.4], [9, -4.6, 2.8, 2.1], [8.6, 7.2, 3.8], [-3.4, 10, 3.2, 1.9]], tint: ['#7c97a6', 0.85, '#d9d2e2'] },
 ];
 for (const r of REGIONS) if (r.link) r.link = REGIONS.find((g) => g.id === r.link);
 /* 可以買的海上空地：四塊挨著家，其他的要等外圍的地區升起 */
@@ -34,8 +39,11 @@ export const SLOTS = [{ x: -36, z: 20, r: 12.5 }, { x: 17, z: 38, r: 12.5 }, { x
 /* 地圖放大之前的位置。舊存檔和舊名片的東西跟著所在的地區一起搬 */
 const OLD = { home: [0, 0, 17, 1], forest: [-23, -7, 13, 2], beach: [22, 9, 12.5, 3], high: [3, -26, 14, 4], bloom: [-9, 26, 12, 5], dande: [47, -2, 12, 6], crescent: [4, 50, 11, 7], maple: [-45, -22, 12.5, 8], spruce: [22, -48, 13, 9], atoll: [-36, 40, 12, 10] };
 const OLDS = [[-27, 14.5, 10], [12.5, 28.5, 10], [27.5, -14, 10], [-20, -30, 10], [38.5, 27, 8.5], [-41, 3.5, 8.5], [44, -27, 8.5], [24, 52, 8.5], [-17, 56, 8.5], [-62, -6, 8.5], [-2, -57, 8.5], [-57, 30, 8.5]];
-export const MAP = 2;
-export function moveIsle(S) {
+export const MAP = 3;
+/* 第三版地圖：溫泉火山搬到紅岩峽谷和楓谷那一側，青竹谷換到雪地旁邊。島上的東西跟著島走 */
+const SWAP = [[63, -76, -123, 8], [-60, -68, 123, -8]], swapped = (x, z) => SWAP.find((q) => hyp(x - q[0], z - q[1]) < 24);
+export function moveIsle(S, from2 = false) {
+  if (from2) { const go = (o) => { const q = swapped(o.x, o.z); return q ? { ...o, x: o.x + q[2], z: o.z + q[3], moved: true } : o; }; S.buildings = S.buildings.map(go); S.planted = S.planted.map(go); S.cut = (S.cut || []).filter((k) => !swapped(...String(k).split(',').map(Number))); return S; }
   const from = [...Object.entries(OLD).filter(([, o]) => o[3] <= S.seenLevel).map(([id, o]) => { const g = REGIONS.find((r) => r.id === id); return [...o.slice(0, 3), g.x, g.z]; }), ...S.lands.map((l) => [...OLDS[l.slot], SLOTS[l.slot].x, SLOTS[l.slot].z])];
   const go = (o) => { const g = from.map((f) => [hyp(o.x - f[0], o.z - f[1]) / f[2], f]).sort((a, b) => a[0] - b[0])[0][1]; return { ...o, x: o.x + g[3] - g[0], z: o.z + g[4] - g[1], moved: g[3] !== 0 || g[4] !== 0 }; };
   S.buildings = S.buildings.map(go); S.planted = S.planted.map(go); S.cut = []; return S;
@@ -60,7 +68,13 @@ export const creek = (dx, dz) => (dx * 0.81 + dz * 0.586) + Math.sin((dx * 0.586
 export const gorge = (x) => 0.2 * x + 2.2 * Math.sin(x * 0.28); // 紅岩峽谷的谷底中線
 /* 溫泉火山的三個池子 [相對 x, 相對 z, 半徑, 水面高度] */
 export const SPA = [[9, 0.6, 2.5, 2.35], [-8.6, 5.2, 2.2, 2.15], [6.6, -7.2, 1.7, 3.0]];
+/* 梯田：一階一階往北邊上去，回傳 [高度, 這一階走到哪裡 0..1, 第幾階] */
+export const paddy = (x, z) => { const t = clamp((6.2 - z + Math.sin(x * 0.24) * 1.7 - x * x * 0.012) / 2.9, 0, 4.98), i = Math.floor(t), f = t - i; return [lerp((i + smooth(0.74, 0.98, f)) * 1.12, t * 1.12, smooth(1.7, 1, Math.abs(x - 1))), f, i]; };
 const SHAPE = {
+  fair: (x, z, s, q) => q,
+  ruins: (x, z, s, q) => { const n = noise2(x * 0.4, z * 0.4) * 0.8, ramp = smooth(3.4, 2.2, Math.abs(x - 2.4)), m = smooth(0.1, 0.24, s); q += 3.4 * m * lerp(smooth(-5.6, -6.7, z + n), smooth(-2.0, -6.8, z), ramp); return q; },
+  tea: (x, z, s, q) => q + paddy(x, z)[0] * smooth(0.04, 0.2, s),
+  astro: (x, z, s, q) => q + 1.5 * smooth(9, 3, hyp(x + 8.4, z + 5)) * smooth(0.05, 0.25, s),
   laven: (x, z, s, q) => q + 1.5 * smooth(0.1, 0.7, s) * (0.5 + 0.5 * Math.sin(x * 0.16 + 1.2)),
   ember: (x, z, s, q) => {
     const d = hyp(x + 2.5, z + 4.5) + noise2(x * 0.5, z * 0.5) * 0.5, rib = Math.sin(Math.atan2(z + 4.5, x + 2.5) * 9) * 0.28 * smooth(6.8, 4.5, d) * smooth(1.8, 3, d); q += 7.6 * smooth(8.2, 2.3, d) ** 1.5 + rib * 1.4; q = lerp(q, 7.6, smooth(2.6, 1.5, d));
@@ -124,7 +138,7 @@ const C = (h) => new THREE.Color(h);
 const cSand = C('#f2dcae'), cWet = C('#c9ac7c'), cDeep = C('#a9c9b0'), cRock = C('#9c8f86'), cRock2 = C('#77706f');
 const cG1 = C('#8cb765'), cG2 = C('#b0ca78'), cG3 = C('#6da05c'), cDirt = C('#c39a68');
 export const paths = []; // 踩出來的泥土小徑：{x,z,r}
-for (const g of REGIONS) for (const q of g.zones) if (q[3] && !['beach', 'crescent', 'spruce', 'atoll', 'ember', 'marsh', 'harbor', 'frost', 'canyon', 'fungi'].includes(g.id)) paths.push({ x: g.x + q[0], z: g.z + q[1], r: q[2] * 0.82 });
+for (const g of REGIONS) for (const q of g.zones) if (q[3] && !['beach', 'crescent', 'spruce', 'atoll', 'ember', 'marsh', 'harbor', 'frost', 'canyon', 'fungi', 'ruins', 'tea', 'astro'].includes(g.id)) paths.push({ x: g.x + q[0], z: g.z + q[1], r: q[2] * 0.82 });
 const tmp = new THREE.Color();
 export function groundColor(x, z, h, sl, out) {
   if (h < -0.4) { out.copy(cSand).lerp(cWet, 0.8); return out.lerp(cDeep, smooth(-0.8, -6.5, h) * 0.75); }
