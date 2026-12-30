@@ -281,3 +281,4 @@ body:has(.snap) :is(.hintc,.did,.toast,.pad,.up,.updn){visibility:hidden}body:ha
 .coach .btn,.dialog .btn:not(.soft,.danger){background:#ffd9cdd9;color:#a83217}:is(.coach,.dialog) .btn:not(.soft,.danger):hover{background:#ffc9b8}
 .sheet,.title .reg,.bhud,.scard,.fishing,.gh{box-shadow:0 10px 34px #14264a30}
 #ui:has(.dialog) .keys{visibility:hidden}
+@media(max-width:760px){#ui:has(.dialog) :is(.bag,.eye,.emob,.stick,.jump){visibility:hidden!important}}
