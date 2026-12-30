@@ -269,3 +269,15 @@ body:has(.snap) :is(.hintc,.did,.toast,.pad,.up,.updn){visibility:hidden}body:ha
 @media(max-width:480px){.bts{grid-template-columns:1fr;gap:4px}.wide .cb .btn{width:100%}}
 @media(min-width:641px){.hintc:not(.low),.toast{top:84px}.coach section.wide{width:min(730px,calc(100vw - 24px))}}@media(min-width:760px){.bts{grid-template-columns:repeat(3,1fr);gap:8px 14px}}
 @media(max-width:640px){#ui:has(.many.open) :is(.hintc,.toast),#ui:has(.hintc:not(.low)) .side{visibility:hidden}}
+/* 對話框與按鈕：薄、透、沒有厚底邊 */
+.dialog,.coach section{background:#ffffffc7;box-shadow:0 0 0 1px #ffffff8c,0 10px 34px #14264a24}
+.dialog p,.coach p{color:var(--ink)}.coach :is(.bts span,.bts h4,h3 small,.skip){color:#4f4c70}
+.opts button,.st3 li{background:#ffffff9e;box-shadow:inset 0 0 0 1px #2c2a4a14}.opts button.tk{background:#ffe9b0b8}.opts button.tk.chat,.opts button.play{background:#ffd9cdb8}
+.opts button:is(:hover,:focus-visible){background:#fff}.opts button.tk:is(:hover,:focus-visible){background:#ffe39a}.opts button.tk.chat:is(:hover,:focus-visible),.opts button.play:is(:hover,:focus-visible){background:#ffc9b8}
+.dialog .leave{background:#ffffffa8;color:var(--ink);box-shadow:inset 0 0 0 1.5px #2c2a4a70}.dialog .leave:is(:hover,:focus-visible){background:var(--ink);color:#fff}
+.btn,.btn:hover{border-radius:99px;box-shadow:none}.btn:active{transform:scale(.96);box-shadow:none}
+.btn.soft,.btn.soft:hover{background:#2c2a4a12;box-shadow:none}.btn.danger,.btn.danger:hover{box-shadow:inset 0 0 0 1.5px #f0c9bf}
+.jhud .btn.soft,.fishing .btn.soft{background:#fffaf0}
+.coach .btn,.dialog .btn:not(.soft,.danger){background:#ffd9cdd9;color:#a83217}:is(.coach,.dialog) .btn:not(.soft,.danger):hover{background:#ffc9b8}
+.sheet,.title .reg,.bhud,.scard,.fishing,.gh{box-shadow:0 10px 34px #14264a30}
+#ui:has(.dialog) .keys{visibility:hidden}
