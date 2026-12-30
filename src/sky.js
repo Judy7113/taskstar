@@ -3,21 +3,21 @@ import { U, GLSL_NOISE, smooth, lerp, clamp, TAU } from './util.js';
 import { HALF, N1 } from './terrain.js';
 
 const K = [ // 時, 天頂, 地平線, 主光色, 主光強度, 天空補光, 地面補光, 補光強度
-  [0, '#0b1a44', '#31508a', '#b4c6ff', 1.5, '#8b9be0', '#46568a', 1.35],
+  [0, '#0a1740', '#3f63a3', '#c6d5ff', 2.5, '#7f92dc', '#34457a', 1.02],
   [5, '#1b2c63', '#6b6fa8', '#a9b7ff', 0.5, '#6a7bc4', '#3c4a68', 1.0],
   [6.4, '#7a9bd4', '#ffd2a6', '#ffb27a', 1.7, '#c3c4ea', '#8a7a63', 1.15],
-  [8.5, '#5aa4e0', '#fbecc6', '#fff0d2', 2.9, '#cfe4fb', '#a3a884', 1.75],
-  [15, '#569fde', '#fcebc3', '#fff0d2', 3.0, '#cfe4fb', '#a3a884', 1.75],
+  [8.5, '#3f95e2', '#d6ebf5', '#fff0d2', 2.6, '#c4defb', '#98a57c', 1.5],
+  [15, '#3f92de', '#dcecf1', '#fff0d2', 2.65, '#c4defb', '#98a57c', 1.5],
   [17.4, '#6f9ad2', '#ffdc9c', '#ffc27a', 2.8, '#d8d6f0', '#a8977a', 1.6],
   [18.7, '#54549c', '#ff9d7e', '#ff8a5c', 1.3, '#b39bdc', '#6b5a62', 1.1],
-  [20, '#17265c', '#4a5a9c', '#93adff', 0.6, '#8492d8', '#46558a', 1.35],
-  [24, '#0b1a44', '#31508a', '#b4c6ff', 1.5, '#8b9be0', '#46568a', 1.35],
+  [20, '#17265c', '#5468ac', '#a9bdff', 1.0, '#8492d8', '#3f4e84', 1.15],
+  [24, '#0a1740', '#3f63a3', '#c6d5ff', 2.5, '#7f92dc', '#34457a', 1.02],
 ].map((k) => k.map((v) => (typeof v === 'string' ? new THREE.Color(v) : v)));
 
 export class Sky {
   constructor(scene) { this.want = { bow: 0, met: 0, aur: 0 };
     this.scene = scene; this.tod = 9; this.rain = 0;
-    this.u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Color() }, moon: { value: new THREE.Vector3() }, rain: { value: 0 }, uTime: U.uTime, uNight: U.uNight, aur: U.uAur, bow: { value: 0 }, met: { value: 0 } };
+    this.u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Color() }, moon: { value: new THREE.Vector3() }, rain: { value: 0 }, uTime: U.uTime, uNight: U.uNight, aur: U.uAur, bow: { value: 0 }, met: { value: 0 } }; this.gl = { d: { value: new THREE.Vector3(0, 1, 0) }, c: { value: new THREE.Color(0) } };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
@@ -30,8 +30,9 @@ export class Sky {
           vec2 q=vec2(atan(d.z,d.x)*22.,d.y*46.); vec2 i=floor(q); float r=h21(i);
           vec2 f=fract(q)-.5-(vec2(h21(i+3.),h21(i+9.))-.5)*.6; float tw=.6+.4*sin(uTime*(1.+r*3.)+r*40.);
           c+=vec3(.9,.95,1.)*smoothstep(.09,.0,length(f))*step(.72,r)*tw*uNight*(1.-rain)*smoothstep(.02,.3,d.y)*1.6;
-          float band=vn(d.xz*4.+d.y*2.)*vn(d.xz*11.); c+=vec3(.20,.18,.42)*smoothstep(.5,.0,abs(d.x*.7+d.z*.5-.1))*band*uNight*(1.-rain);
-          float md=dot(d,moon); c+=vec3(1.,.96,.84)*(smoothstep(.9985,.9989,md)*1.7+pow(max(md,0.),90.)*.22)*uNight*(1.-rain);
+          float band=vn(d.xz*4.+d.y*2.)*vn(d.xz*11.); c+=vec3(.20,.18,.42)*smoothstep(.5,.0,abs(d.x*.7+d.z*.5-.1))*band*uNight*(1.-rain)*smoothstep(.0,.28,d.y);
+          float md=max(dot(d,moon),0.), mk=uNight*(1.-rain); c+=(vec3(.62,.74,1.)*pow(md,9.)*.15+vec3(.95,.93,.86)*(pow(md,70.)*.20+pow(md,420.)*.38))*mk;
+          vec3 mx=normalize(cross(vec3(0.,1.,0.),moon)),my=cross(moon,mx); vec2 mp=vec2(dot(d,mx),dot(d,my))/.052; float mr=length(mp); if(md>.5&&mr<1.05){ float ma=fbm2(mp*1.35+4.3), cr=vn(mp*7.+2.); vec3 mc=vec3(1.,.965,.87)*(1.-.34*smoothstep(.42,.66,ma)-.10*smoothstep(.55,.9,cr))*(.72+.28*sqrt(max(1.-mr*mr,0.))); c=mix(c,mc*1.75,smoothstep(1.02,.955,mr)*mk); }
         }
         if(aur*uNight>.01&&d.y>.02){ vec3 ac=vec3(0.); vec2 p=d.xz/(d.y+.32); for(int i=0;i<7;i++){ float k=(float(i)+h21(gl_FragCoord.xy*.37+fract(uTime)))/7.; vec2 q=p*(1.+k*.30); float n=vn(q*.85+vec2(uTime*.035,0.)+vn(q*1.7-uTime*.045)*.9);
           float r=smoothstep(.085,.0,abs(n-.5)); r*=.45+.75*vn(q*8.+vec2(uTime*.35,-uTime*.2)); ac+=mix(mix(vec3(.10,1.,.55),vec3(.15,.75,1.),k*1.4),vec3(.85,.25,1.),smoothstep(.45,1.,k))*r*(1.-k*.62); }
@@ -42,7 +43,7 @@ export class Sky {
         if(d.y>.015){ vec2 p=d.xz/(d.y+.16)*1.25+uTime*vec2(.006,.003);
           float n=fbm2(p*1.3); float n2=fbm2(p*1.3+sun.xz*.16);
           float cov=mix(.52+max(aur,met)*uNight*.3,.2,rain); float a=smoothstep(cov,cov+.24,n)*smoothstep(.015,.2,d.y);
-          vec3 lit=mix(hor*1.04+.10*(1.-uNight),vec3(1.)*(1.-.72*uNight)+sunCol*.1,.62); lit=mix(lit,vec3(.50,.55,.62)*(1.-.7*uNight),rain*.85);
+          vec3 lit=mix(hor*1.04+.10*(1.-uNight),vec3(1.)*(1.-.72*uNight)+sunCol*.1,.62); lit+=vec3(.80,.86,1.)*pow(max(dot(d,moon),0.),14.)*.55*uNight; lit=mix(lit,vec3(.50,.55,.62)*(1.-.7*uNight),rain*.85);
           lit*=1.-clamp((n2-n)*-1.2+.08,-.1,.32); c=mix(c,lit,a*.88); }
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
@@ -67,12 +68,14 @@ export class Sky {
     const night = U.uNight.value = clamp(Math.max(smooth(18.4, 20, t), 1 - smooth(4.6, 6.2, t)));
     const ang = ((t - 6) / 12) * Math.PI, el = Math.sin(ang);
     const S = this.u.sun.value.set(Math.cos(ang) * 0.9, el, 0.42).normalize();
-    this.u.moon.value.set(-0.45, 0.62, -0.55).normalize();
+    this.u.moon.value.set(-0.6, 0.27, -0.74).normalize();
     const D = U.uSunDir.value; const useMoon = night > 0.72;
-    if (useMoon) D.set(-0.45, 0.8, -0.35).normalize(); else D.set(S.x, Math.max(S.y, 0.26), S.z).normalize();
+    if (useMoon) D.set(-0.5, 0.62, -0.6).normalize(); else D.set(S.x, Math.max(S.y, 0.26), S.z).normalize();
     L(this.sun.color, 3); this.u.sunCol.value.copy(this.sun.color); U.uSunCol.value.copy(this.sun.color);
     const swap = smooth(0, 0.22, Math.abs(night - 0.72)); // 日月交接時主光淡出，影子不會跳
     this.sun.intensity = lerp(a[4], b[4], k) * (1 - g * 0.72) * swap;
+    // 水面上那條光：白天跟著太陽，晚上跟著月亮
+    if (useMoon) { this.gl.d.value.copy(this.u.moon.value); this.gl.c.value.setRGB(1, 0.95, 0.83).multiplyScalar(1.15 * swap * (1 - g)); } else { this.gl.d.value.copy(S); this.gl.c.value.copy(this.sun.color).multiplyScalar(smooth(-0.04, 0.05, S.y) * (0.22 + 0.9 * smooth(0.55, 0.08, S.y)) * swap * (1 - g)); }
     L(this.hemi.color, 5); if (U.uAur.value * night > 0.01) this.hemi.color.lerp(new THREE.Color('#5fe6c0'), 0.35 * U.uAur.value * night); L(this.hemi.groundColor, 6); this.hemi.intensity = lerp(a[7], b[7], k) * (1 + g * 0.12);
     this.u.rain.value = g; U.uWet.value = g;
     this.scene.fog.color.copy(this.u.hor.value); this.scene.fog.near = lerp(60, 26, g); this.scene.fog.far = lerp(210, 120, g);
@@ -84,12 +87,12 @@ export class Sky {
 }
 
 export function makeWater(scene, terrain, sky) {
-  const u = { uTime: U.uTime, uNight: U.uNight, uH: { value: terrain.tex }, top: sky.u.top, hor: sky.u.hor, sunCol: U.uSunCol, sunDir: U.uSunDir, rain: sky.u.rain, uLift: { value: 0 }, uAur: U.uAur, uRip: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 0, -99, 0)) } };
+  const u = { uTime: U.uTime, uNight: U.uNight, uH: { value: terrain.tex }, top: sky.u.top, hor: sky.u.hor, sunCol: U.uSunCol, sunDir: U.uSunDir, rain: sky.u.rain, glD: sky.gl.d, glC: sky.gl.c, uLift: { value: 0 }, uAur: U.uAur, uRip: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 0, -99, 0)) } };
   const g = new THREE.PlaneGeometry(700, 700, 1, 1).rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     uniforms: u, transparent: true, depthWrite: false,
     vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `varying vec3 vW; uniform float uTime,uNight,rain,uLift,uAur; uniform sampler2D uH; uniform vec3 top,hor,sunCol,sunDir; uniform vec4 uRip[6];${GLSL_NOISE}
+    fragmentShader: `varying vec3 vW; uniform float uTime,uNight,rain,uLift,uAur; uniform sampler2D uH; uniform vec3 top,hor,sunCol,sunDir,glD,glC; uniform vec4 uRip[6];${GLSL_NOISE}
     float gh(vec2 p){ vec2 q=clamp((p+${HALF.toFixed(1)})/${(HALF * 2).toFixed(1)},0.,1.)*${(N1 - 1).toFixed(1)}; vec2 i=floor(q),f=q-i;
       #define T(a,b) texelFetch(uH,ivec2(min(i+vec2(a,b),${(N1 - 1).toFixed(1)})),0).r
       return mix(mix(T(0,0),T(1,0),f.x),mix(T(0,1),T(1,1),f.x),f.y)+uLift; }
@@ -102,16 +105,20 @@ export function makeWater(scene, terrain, sky) {
       if(rain>.05){ vec2 q=p*1.6; vec2 i=floor(q); float r=h21(i+floor(uTime*1.7+h21(i)*7.)); vec2 f=fract(q)-.5; float ag=fract(uTime*1.7+h21(i)*7.); rf+=smoothstep(.06,.0,abs(length(f)-ag*.45))*(1.-ag)*step(.45,r)*rain*.5*fl; }
       vec3 shallow=vec3(.42,.86,.80), mid=vec3(.10,.60,.68), deep=vec3(.035,.33,.52);
       vec3 col=mix(shallow,mid,smoothstep(.1,1.3,dep)); col=mix(col,deep,smoothstep(1.,3.1,dep));
-      float day=mix(1.,.2,uNight); col*=day*mix(1.,.62,rain)*(.72+.28*max(sunDir.y,0.)+.12*a);
+      float day=mix(1.,.25,uNight); col*=day*mix(1.,.62,rain)*(.72+.28*max(sunDir.y,0.)+.12*a);
       float fr=pow(1.-max(dot(N,V),0.),4.)*.85+.04; vec3 R=reflect(-V,N); vec3 sk=mix(hor,top,pow(clamp(R.y,0.,1.),.6));
       col=mix(col,sk,fr);
       col+=mix(vec3(.05,.55,.34),vec3(.3,.15,.6),vn(p*.06+uTime*.05))*uAur*uNight*(1.-rain)*fr*(.35+.65*vn(vec2(p.x*.35+a*2.,p.y*.05)));
       float gl=pow(max(dot(R,sunDir),0.),220.)*2.2+pow(max(dot(R,sunDir),0.),28.)*.10; col+=sunCol*gl*(1.-rain)*mix(1.,.45,uNight);
+      /* 月光／夕陽在水面拉出的一條光，碎成一片一片 */
+      vec2 gv=normalize(-V.xz+1e-5), gd=normalize(glD.xz+1e-5); float ga=max(dot(gv,gd),0.), wob=(a-1.05)*.5; float wd=mix(48.,190.,smoothstep(0.,130.,dist)); float path=pow(ga,wd*(1.+wob*.6))*exp(-pow((V.y-glD.y)*2.1,2.)); 
+      vec2 gp=vec2(dot(p,vec2(-gd.y,gd.x)),dot(p,gd)); float ls=1.+dist*.022; float s1=vn(gp*vec2(1.7,6.2)/ls+vec2(uTime*.35,-uTime*.55)), s2=vn(gp*vec2(4.1,13.)/ls-vec2(uTime*.5,uTime*.8)); float sp=smoothstep(.54,.84,s1*.62+s2*.42); 
+      col+=glC*(path*(.20+1.35*sp)+pow(ga,6.)*fr*.10+pow(ga,9.)*smoothstep(.80,.93,s2)*.22*fl);
       float n=vn(p*2.4+vec2(uTime*.15,0.))*.6+vn(p*6.-uTime*.2)*.4;
       float band=smoothstep(.34,.0,dep-.02)*step(.36,n+smoothstep(.2,.0,dep)*.7);
       float w2=sin(dep*7.5-uTime*1.1+n*2.6); band+=smoothstep(.86,1.,w2)*smoothstep(1.15,.15,dep)*smoothstep(.3,.6,n)*.75;
       float fo=clamp(band+rf*.8,0.,1.); col=mix(col,vec3(1.)*mix(1.,.38,uNight),fo*.88);
-      float al=mix(.34,.96,smoothstep(.0,1.7,dep)); al=max(al,fo*.92); al=max(al,fr); al*=smoothstep(.0,.05,dep);
+      float al=mix(.34,.96,smoothstep(.0,1.7,dep)); al=max(al,fo*.92); al=max(al,fr); al=max(al,min(path*(.3+sp),1.)); al*=smoothstep(.0,.05,dep);
       float fg=smoothstep(60.,260.,dist); col=mix(col,hor,fg); al=mix(al,1.,fg);
       gl_FragColor=vec4(col,al);
       #include <tonemapping_fragment>

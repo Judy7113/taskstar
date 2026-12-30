@@ -4,6 +4,7 @@ import * as st from './state.js';
 import { save } from './state.js';
 import * as W from './wishes.js';
 import { ic } from './ui.js';
+import { im } from './icons3d.js';
 import { who } from './locals.js';
 import { GAMES } from './games.js';
 import { heightAt, REGIONS } from './terrain.js';
@@ -16,19 +17,11 @@ const el = (h) => { const t = document.createElement('template'); t.innerHTML = 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
-/* 主畫面每顆按鈕是做什麼的：[要照亮誰, 標題, 說明] */
+/* 主畫面每顆按鈕是做什麼的，一頁看完：[分組, [圖示, 名字, 一句話]…] */
 const BUTTONS = [
-  ['.dock [data-go=tasks]', '任務', '寫下今天要做的事。真的做完了，按左邊的圓圈，星星就會飛進瓶子。角色拜託你的事也收在這裡。'],
-  ['.dock [data-go=map]', '地圖', '點一座島，就直接飛過去，不用走路。還沒升起來的島，會寫要到第幾級。'],
-  ['.dock [data-go=build]', '建造', '用星光蓋小屋、營火和鞦韆，也可以種樹。'],
-  ['.dock [data-go=shop]', '風景', '換季節、換天空。還可以幫小島擴大一塊地。'],
-  ['.dock [data-go=wear]', '衣櫃', '幫你和圓圓換衣服、換髮型。'],
-  ['.dock [data-go=jar]', '星星瓶', '你的星星都住在這裡，等一下就帶你去看。'],
-  ['.dock [data-go=friends]', '好友', '看看朋友和鄰居的島，也可以過去玩。'],
-  ['.dock [data-go=stars]', '星圖', '最近兩週每天拿到幾顆星星，都畫在這裡。'],
-  ['.dock [data-go=settings]', '設定', '調時間、畫質和聲音。想再看一次介紹，也是從這裡。'],
-  ['.emob', '動作', '揮手、坐下、跳舞，都在這裡。'],
-  ['.eye:not(.emob)', '只看風景', '把畫面上的按鈕都收起來。再按一次就回來。'],
+  ['每天都會用到', ['tasks', '任務', '寫下要做的事，做完拿星星'], ['jar', '星星瓶', '兩顆一樣的，合成更亮的'], ['map', '地圖', '點一座島，直接飛過去']],
+  ['布置你的島', ['build', '建造', '用星光蓋房子、種樹'], ['shop', '換風景', '換季節和天空，也能擴島'], ['wear', '衣櫃', '幫你和圓圓換衣服']],
+  ['其他', ['friends', '好友', '加朋友，去對方的島上玩'], ['stars', '星圖', '看最近兩週拿了幾顆星'], ['emote', '動作', '揮手、坐下、跳舞'], ['eye', '藏按鈕', '只留風景，再按一次回來'], ['settings', '設定', '時間、畫質、聲音']],
 ];
 /* 每個地方第一次進去時說的一句話 */
 const TIPS = {
@@ -53,24 +46,17 @@ export class Coach {
 
   /* ---------- 第一次上島 ---------- */
   begin(again = false) {
-    if (st.guest || this.on) return; this.on = true; this.again = again; const ui = this.ui; ui.closeAll(); ui.look(false); ui.modal = true; this.layer = el('<div class="coach" role="dialog" aria-modal="true" aria-label="認識小島"><i class="spot"></i><section></section></div>'); ui.root.append(this.layer);
-    this.layer.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') this.skip(); }); addEventListener('resize', this.fix = () => this.layer && this.step(this.i)); this.step(-1);
+    if (st.guest || this.on) return; this.on = true; this.again = again; const ui = this.ui; ui.closeAll(); ui.look(false); ui.menu(false); ui.modal = true; ui.hud(); this.layer = el('<div class="coach mid" role="dialog" aria-modal="true" aria-label="認識小島"><section></section></div>'); ui.root.append(this.layer);
+    this.layer.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') this.skip(); }); if (again) this.card(); else this.hello();
   }
-  step(i) {
-    const L = this.layer, c = L.querySelector('section'), sp = L.querySelector('.spot'), narrow = innerWidth <= 640; this.i = i; if (i >= BUTTONS.length) return this.shown();
-    if (i < 0) { this.ui.menu(false); sp.hidden = true; L.classList.add('mid'); c.style.cssText = ''; c.innerHTML = `<h3>${this.again ? '再帶你認識一次' : '歡迎來到你的島'}</h3><p>我先跟你說每顆按鈕是做什麼的，一下子就好。</p><div class="cb"><button class="skip">先自己逛</button><button class="btn">好，開始</button></div>`; } else {
-      const [q, n, t] = BUTTONS[i]; this.ui.menu(narrow && q.startsWith('.dock')); const b = this.ui.root.querySelector(q), r = b?.getBoundingClientRect(); if (!r?.width) return this.step(i + 1);
-      sp.hidden = false; L.classList.remove('mid'); const R = Math.max(r.width, r.height) / 2 + 7; sp.style.cssText = `left:${r.left + r.width / 2 - R}px;top:${r.top + r.height / 2 - R}px;width:${R * 2}px;height:${R * 2}px`;
-      c.innerHTML = `<h3>${n}<small>${i + 1}／${BUTTONS.length}</small></h3><p>${t}</p><div class="cb"><button class="skip">跳過</button><button class="btn">${i === BUTTONS.length - 1 ? '知道了' : '下一個'}</button></div>`;
-      const w = c.offsetWidth, h = c.offsetHeight, menu = narrow && q.startsWith('.dock') ? this.ui.root.querySelector('.hud nav').getBoundingClientRect().bottom : 0, x = clamp(r.left + r.width / 2 - w / 2, 12, innerWidth - w - 12), y = r.top < innerHeight / 2 ? Math.max(menu, r.bottom) + 18 : r.top - h - 20; c.style.cssText = `left:${x}px;top:${clamp(y, 10, innerHeight - h - 10)}px`;
-    }
-    c.querySelector('.skip').onclick = () => { sfx('ui'); this.skip(); }; const go = c.querySelector('.btn'); go.onclick = () => { sfx('clink', Math.max(0, i + 1) % 8); this.step(i + 1); }; if (!this.ui.touch) go.focus({ preventScroll: true });
-  }
-  shut() { removeEventListener('resize', this.fix); this.layer?.remove(); this.layer = null; this.ui.menu(false); this.ui.modal = !!this.ui.open; }
-  skip() { this.shut(); this.on = false; if ((st.S.tour || 0) < 2 && !this.again) { st.S.tour = 4; st.grant(gift(2)); wait(1, () => st.deposit(gift(8))); save(); } else if (!st.S.tour) { st.S.tour = 4; save(); } this.ui.toast('想看介紹的時候，設定裡有。'); }
-  shown() { this.shut(); if (this.again && (st.S.tour || 4) > 1) { this.on = false; return this.ui.toast('介紹完了，去玩吧。'); } this.pick(true); }
+  page(h, skip, go, f) { const c = this.layer.querySelector('section'); c.innerHTML = `${h}<div class="cb">${skip ? `<button class="skip">${skip}</button>` : ''}<button class="btn">${go}</button></div>`; const s = c.querySelector('.skip'), g = c.querySelector('.btn'); if (s) s.onclick = () => { sfx('ui'); this.skip(); }; g.onclick = () => { sfx('clink', 2); f(); }; if (!this.ui.touch) g.focus({ preventScroll: true }); return c; }
+  hello() { this.page(`<h3>歡迎來到你的島</h3><p>跟我走三步，就知道怎麼玩了。</p><ol class="st3"><li>${im(this.ui, 'star')}撿星星</li><li>${im(this.ui, 'jar')}合成星星</li><li>${im(this.ui, 'tasks')}寫一件事</li></ol>`, '先自己逛', '好，開始', () => this.card()); }
+  card() { this.page(`<h3>按鈕在做什麼</h3><div class="bts">${BUTTONS.map(([g, ...L]) => `<h4>${g}</h4>${L.map(([k, n, t]) => `<div>${im(this.ui, k)}<b>${n}</b><span>${t}</span></div>`).join('')}`).join('')}</div>`, '', this.again ? '知道了' : '不用背，去撿星星', () => this.shown()).classList.add('wide'); }
+  shut() { this.layer?.remove(); this.layer = null; this.ui.menu(false); this.ui.modal = !!this.ui.open; }
+  skip() { this.shut(); this.on = false; if ((st.S.tour || 0) < 2 && !this.again) { st.S.tour = 4; st.grant(gift(2)); wait(1, () => st.deposit(gift(8))); save(); } else if (!st.S.tour) { st.S.tour = 4; save(); } this.ui.hud(); if (!this.again) this.ui.toast('忘記按鈕是做什麼的，到「設定」看說明。'); }
+  shown() { this.shut(); if (this.again && (st.S.tour || 4) > 1) { this.on = false; return this.ui.hud(); } this.pick(true); }
   /* 走過去撿星星 */
-  pick(drop) { this.on = true; this.stage = 'pick'; st.S.tour = 2; if (drop) st.grant(gift(2)); save(); this.hint(this.ui.touch ? '有星星掉下來了！推左下角的圓盤，走過去撿。' : '有星星掉下來了！按 WASD 走過去撿，也可以直接點地面。'); }
+  pick(drop) { this.on = true; this.stage = 'pick'; st.S.tour = 2; if (drop) st.grant(gift(2)); save(); this.hint(this.ui.touch ? '有星星掉下來了！推左下角的圓盤走過去。' : '有星星掉下來了！按 WASD，或點地面走過去。', { n: 1 }); }
   /* 流星雨：整片落下來，再一起收進口袋 */
   shower() {
     const w = this.w, P = w.player, M = w.meteors; this.stage = 'rain'; st.S.tour = 3; this.hint(''); this.ui.closeDialog(); w.moveTo = null; P.sp = 0; let a = w.orb.yaw; const ba = Math.atan2(w.bear.p.x - P.p.x, w.bear.p.z - P.p.z) - a, bd = Math.atan2(Math.sin(ba), Math.cos(ba)); if (Math.abs(bd) < 0.9) a += (bd > 0 ? -1 : 1) * (1.1 - Math.abs(bd)); /* 圓圓站在鏡頭前就換個角度 */ this.tod = w.sky.tod; w.goTod(20.8, 1.5); const back = V3(Math.sin(a), 0, Math.cos(a)); w.mode = 'cinema'; this.ui.letterbox(true); P.a.play('star', 4);
@@ -81,17 +67,17 @@ export class Coach {
   }
   /* 到瓶子裡：星星從瓶口一顆顆掉進來，互相碰撞 */
   pour() { const w = this.w; if (this.tod !== undefined) { w.todOff?.(); w.todT = false; w.todOff = null; w.sky.tod = st.S.tod = this.tod; this.tod = undefined; } this.ui.jh?.classList.add('tour'); let i = 0; for (const it of this.w.jarView.items.values()) { const a = i * 2.4; it.b.setTranslation({ x: Math.cos(a) * 0.32, y: 4.3 + i * 0.85, z: Math.sin(a) * 0.32 }, true); it.b.setLinvel({ x: 0, y: -1, z: 0 }, true); i++; } this.stage = 'merge'; this.t = 0; }
-  merged() { if (this.stage !== 'merge') return; this.stage = 'leave'; this.rings(null); this.hint('變成糖果星了！一直合下去，會越來越亮。看夠了，按叉叉回島上。', { mid: true }); this.ui.jh?.querySelector('.x')?.classList.add('look'); }
+  merged() { if (this.stage !== 'merge') return; this.stage = 'leave'; this.rings(null); this.hint('變成糖果星了！一直合下去，會越來越亮。看夠了，按叉叉回島上。', { mid: true, n: 2 }); this.ui.jh?.querySelector('.x')?.classList.add('look'); }
   done() {
-    this.stage = ''; this.on = false; st.S.tour = 4; (st.S.seen ||= {}).jar = 1; this.hint(''); this.rings(null); save(); const task = !st.S.tasks.length;
-    this.ui.dialog({ name: '圓圓', text: '這樣你就會了。寫下一件要做的事，做完就有星星。島上的朋友也會請你幫忙，去找他們說說話吧。', options: [task && ['寫下第一件事', () => this.ui.panel('tasks'), { k: 'task' }], ['自己到處逛逛', () => {}]].filter(Boolean) });
+    this.stage = ''; this.on = false; st.S.tour = 4; (st.S.seen ||= {}).jar = 1; this.hint(''); this.rings(null); save(); this.ui.hud(); const task = !st.S.tasks.length;
+    this.ui.dialog({ name: '圓圓', text: task ? '最後一步！寫下一件今天要做的小事，像是「喝一杯水」。真的做完再按圓圈，星星就會飛進瓶子。' : '這樣你就會了！島上的朋友也會請你幫忙，去找他們說說話吧。', options: [task && ['寫下第一件事', () => this.ui.panel('tasks'), { k: 'task' }], ['等一下再寫，先逛逛', () => {}]].filter(Boolean) });
   }
   /* 兩顆一樣的星星，用圈圈標出來 */
   rings(p) { if (!p) { this.rg?.forEach((e) => e.remove()); this.rg = null; return; } this.rg ||= [0, 1].map(() => { const e = el('<i class="ring"></i>'); this.ui.root.append(e); return e; }); p.forEach((q, i) => { this.rg[i].style.transform = `translate(${q.x}px,${q.y}px)`; }); }
   pair() { const L = [...this.w.jarView.items.values()]; for (let t = 1; t < 5; t++) { const q = L.filter((x) => x.star.tier === t).sort((a, b) => b.b.translation().z - a.b.translation().z); if (q.length > 1) return q.slice(0, 2); } return null; }
 
   /* ---------- 小提示 ---------- */
-  hint(t, o = {}) { this.hn?.remove(); this.hn = null; if (!t) return; this.hn = el(`<div class="hintc ${o.mid ? 'low' : ''}" role="status"><p>${esc(t)}</p>${o.ok ? '<button>知道了</button>' : ''}</div>`); this.ui.root.append(this.hn); const e = this.hn; if (o.ok) { e.querySelector('button').onclick = () => { sfx('ui'); if (this.hn === e) this.hint(''); }; setTimeout(() => { if (this.hn === e) this.hint(''); }, 12000); } }
+  hint(t, o = {}) { this.hn?.remove(); this.hn = null; if (!t) return; this.hn = el(`<div class="hintc ${o.mid ? 'low' : ''}" role="status">${o.n ? `<b>${o.n}／3</b>` : ''}<p>${esc(t)}</p>${o.ok ? '<button>知道了</button>' : ''}</div>`); this.ui.root.append(this.hn); const e = this.hn; if (o.ok) { e.querySelector('button').onclick = () => { sfx('ui'); if (this.hn === e) this.hint(''); }; setTimeout(() => { if (this.hn === e) this.hint(''); }, 12000); } }
   /* 第一次進來才說一次 */
   tip(k) {
     const s = (st.S.seen ||= {}); if (!TIPS[k] || s[k] || this.on || st.guest) return; s[k] = 1; save(); const sh = this.ui.sheet; if (!sh || this.ui.open !== k) return this.hint(TIPS[k], { ok: true });
@@ -137,7 +123,7 @@ export class Coach {
   update(dt) {
     const w = this.w, m = w.player.dive ? 'dive' : w.mode; this.t += dt;
     if (m !== this.lm) { this.lm = m; const k = { build: 'buildput', house: 'house', fish: 'fish', focus: 'focus', swing: 'swing', dive: 'dive' }[m]; if (k) wait(0.9, () => this.lm === m && this.tip(k)); else if (!this.on && this.hn && m === 'play') this.hint(''); }
-    if (this.stage === 'jar' && w.mode === 'jar') { this.pour(); this.hint('抓住一顆星星，拖到同樣的另一顆上面，碰一下就會合成。', { mid: true }); }
+    if (this.stage === 'jar' && w.mode === 'jar') { this.pour(); this.hint('抓住一顆星星，拖去碰一樣的另一顆，就會合成。', { mid: true, n: 2 }); }
     else if (this.stage === 'merge' && w.mode === 'jar') { const q = this.t > 3.4 && !w.jarView.held ? this.pair() : null; if (q) { const c = w.jarView.cam; this.rings(q.map((o) => { const t = o.b.translation(); this.v.set(t.x, t.y, t.z).project(c); return { x: (this.v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - this.v.y * 0.5) * innerHeight }; })); } else this.rings(null); }
     else if ((this.stage === 'merge' || this.stage === 'leave') && w.mode === 'play' && !w.lvBusy) this.done();
     if (this.stage === 'pick') { const L = w.meteors.list; if (!st.S.falling.length && !L.length && w.mode === 'play' && !this.ui.modal) return this.shower(); const s = L.filter((q) => q.state === 'bounce').sort((a, b) => Math.hypot(a.x - w.player.p.x, a.z - w.player.p.z) - Math.hypot(b.x - w.player.p.x, b.z - w.player.p.z))[0]; return this.point(s && { x: s.x, z: s.z, t: '撿星星', h: 1.9 }, dt); }
