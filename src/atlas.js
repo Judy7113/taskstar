@@ -8,7 +8,7 @@ import { clamp, tween, wait } from './util.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), hyp = Math.hypot;
 const ups = () => REGIONS.filter((r) => r.up >= 1);
-const TREE = { oak: '#4f8a45', pine: '#2f6650', palm: '#6aa04a', ginkgo: '#e2b53a', amber: '#d8763a', sakura: '#f0a3bd', star: '#5fb6c9', cypress: '#2f6650', bamboo: '#6fae4c', willow: '#87b35c' };
+const TREE = { oak: '#4f8a45', pine: '#2f6650', palm: '#6aa04a', ginkgo: '#e2b53a', amber: '#d8763a', sakura: '#f0a3bd', star: '#5fb6c9', cypress: '#2f6650', bamboo: '#6fae4c', willow: '#87b35c', birch: '#b6c04e', cactus: '#5f8f4e', glowcap: '#4fb6b0', redcap: '#d9604c' };
 export const here = (p) => ups().map((r) => [hyp(p.x - r.x, p.z - r.z) / r.r, r]).sort((a, b) => a[0] - b[0])[0][1];
 
 /* 海岸線、沙灘、山的陰影都是一格一格量出來的；島沒有變就沿用上一張 */

@@ -20,6 +20,12 @@ export const REGIONS = [
   { id: 'ember', kind: 'ember', name: '溫泉火山', x: 63, z: -76, r: 18, h: 2.6, rough: 0.4, level: 12, link: 'spruce', zones: [[0.5, 7.4, 3.4, 2.5], [9, 0.6, 3.2], [-8.6, 5.2, 3], [-2.5, -4.5, 5], [6.6, -7.2, 2.4]], tint: ['#77705f', 0.9, '#6f665f'] },
   { id: 'bamboo', kind: 'bamboo', name: '青竹谷', x: -60, z: -68, r: 17.5, h: 2.8, rough: 0.6, level: 13, link: 'maple', zones: [[2.2, 7, 3.7, 2.6], [-6.4, -3.8, 3.2, 3.2], [6.6, -5.6, 2.8, 3], [9.4, 7.6, 2.8, 2.3]], tint: ['#6f9a52', 0.85] },
   { id: 'marsh', kind: 'marsh', name: '睡蓮濕地', x: -90, z: 68, r: 18, h: 1.95, rough: 0.25, level: 14, link: 'atoll', zones: [[11.8, -5.2, 2.6, 1.7]], tint: ['#7fae62', 0.85, '#cbbd8c'] },
+  // 遠洋群島第二批
+  { id: 'harbor', kind: 'harbor', name: '晨霧漁港', x: 36, z: 108, r: 17.5, h: 1.5, rough: 0.3, level: 15, link: 'crescent', zones: [[10.4, -1, 2.8, 4.6], [-5.4, 2.4, 3.6, 1.5], [1, 5.4, 2.4, 1.2]], tint: ['#8fa777', 0.85, '#d9cbb0'] },
+  { id: 'sunny', kind: 'sunny', name: '向日葵田', x: 97, z: -30, r: 18, h: 2.1, rough: 0.3, level: 16, link: 'laven', zones: [[-3, 3.4, 7.8, 2.1], [9.6, -6.6, 3, 2.3], [-3.6, -10, 3.4, 2.5]], tint: ['#a8b256', 0.85] },
+  { id: 'frost', kind: 'frost', name: '極地冰原', x: 29, z: -101, r: 18, h: 1.9, rough: 0.45, level: 17, link: 'ember', zones: [[0, 4.4, 5.8, 1.9], [-8.6, -5, 3.2, 2.4], [8.4, -5.6, 3.6, 2.3], [-1, -10.4, 2.4, 1.5]], tint: ['#cbd8de', 0.9, '#e6e8e6'], climate: 'winter' },
+  { id: 'canyon', kind: 'canyon', name: '紅岩峽谷', x: -99, z: -43, r: 18, h: 2, rough: 0.35, level: 18, link: 'maple', zones: [[1, 1, 5.6, 2], [-9, -2.2, 2.6, 2], [11, 3.8, 3, 1.9]], tint: ['#c98a58', 0.92, '#e9bd8c'], rock: ['#b4583a', '#d98a5c'] },
+  { id: 'fungi', kind: 'fungi', name: '菇菇谷', x: -56, z: 90, r: 18, h: 2.1, rough: 0.4, level: 19, link: 'atoll', zones: [[0, 1.4, 4, 1.8], [-8, -4.6, 3.2, 2.6], [7.2, -5.4, 3.6, 2.4]], tint: ['#5f8f72', 0.88, '#cfc4bb'] },
 ];
 for (const r of REGIONS) if (r.link) r.link = REGIONS.find((g) => g.id === r.link);
 /* 可以買的海上空地：四塊挨著家，其他的要等外圍的地區升起 */
@@ -51,6 +57,7 @@ const pads = new Map(); // 建築把地整平
 const pond = (dx, dz, x, z, r, deep, q) => lerp(q, deep, smooth(r, r * 0.45, hyp(dx - x, dz - z) + noise2(dx * 0.6, dz * 0.6) * 0.35));
 export const brook = (dx, dz) => dx * 0.35 - dz * 0.94 + 0.6 + Math.sin(dx * 0.42) * 1.2; // 青竹谷那條淺溪
 export const creek = (dx, dz) => (dx * 0.81 + dz * 0.586) + Math.sin((dx * 0.586 - dz * 0.81) * 0.3) * 1.3; // 楓谷溪流中線的距離
+export const gorge = (x) => 0.2 * x + 2.2 * Math.sin(x * 0.28); // 紅岩峽谷的谷底中線
 /* 溫泉火山的三個池子 [相對 x, 相對 z, 半徑, 水面高度] */
 export const SPA = [[9, 0.6, 2.5, 2.35], [-8.6, 5.2, 2.2, 2.15], [6.6, -7.2, 1.7, 3.0]];
 const SHAPE = {
@@ -60,6 +67,11 @@ const SHAPE = {
     for (const p of SPA) { const e = hyp(x - p[0], z - p[1]) + noise2(x * 0.9, z * 0.9) * 0.18; if (e < p[2] + 1.7) { q = lerp(q, p[3] + 0.16, smooth(p[2] + 1.7, p[2] + 0.35, e)); q = lerp(q, p[3] - 0.5, smooth(p[2] + 0.12, p[2] - 0.55, e)); } } return q; },
   bamboo: (x, z, s, q) => Math.min(q, lerp(-0.4, Math.max(q, -0.4), smooth(0.5, 3, Math.abs(brook(x, z))))),
   marsh: (x, z, s, q) => { const d = hyp(x, z) + noise2(x * 0.4, z * 0.4) * 0.9, k = Math.sin(x * 0.9 + Math.sin(z * 0.7) * 1.6) * Math.sin(z * 0.8 + 1.3); return lerp(q, d > 7 && k > 0.45 && Math.abs(z + 5.2) > 3.4 ? 0.2 : -1 - 0.95 * smooth(9.2, 6.2, d), smooth(11, 9.4, d)); },
+  harbor: (x, z, s, q) => { q += 3.3 * smooth(8.2, 2.4, hyp(x - 10.4, z + 1)); return Math.min(q, lerp(-2.4, Math.max(q, -2.4), smooth(0.5, 1.12, hyp(x - 1, z - 15) / 9.6))); },
+  sunny: (x, z, s, q) => q + 0.8 * smooth(0.1, 0.6, s) * Math.max(0, Math.sin(x * 0.22 - 0.6)),
+  frost: (x, z, s, q) => q + (1.9 * smooth(-3, -9, z) * smooth(0.06, 0.3, s) * (0.55 + 0.45 * Math.sin(x * 0.5 + 0.8))) + Math.max(0, Math.sin(x * 0.7 + z * 0.45 + Math.sin(z * 0.5))) * 0.22 * smooth(0.15, 0.3, s),
+  canyon: (x, z, s, q) => { const f = Math.abs(z - gorge(x)) + noise2(x * 0.45, z * 0.45) * 0.7, m = smooth(0.13, 0.26, s); return q + (2.5 * smooth(4.7, 5.5, f) + 2.4 * smooth(7.3, 8.1, f)) * m; },
+  fungi: (x, z, s, q) => { q += 1.5 * smooth(0.6, 0.3, s) * smooth(0.06, 0.26, s); return pond(x, z, 6.2, 7.2, 3.6, -0.7, q); },
   forest: (x, z, s, q) => pond(x, z, 5.6, -7, 4.4, -0.75, q),
   beach: (x, z, s, q) => q + Math.max(0, Math.sin(x * 0.55 + z * 0.3 + Math.sin(z * 0.4))) * 0.32 * smooth(0.12, 0.3, s),
   high: (x, z, s, q) => q + 2.5 * smooth(0.46, 0.57, s),
@@ -112,22 +124,23 @@ const C = (h) => new THREE.Color(h);
 const cSand = C('#f2dcae'), cWet = C('#c9ac7c'), cDeep = C('#a9c9b0'), cRock = C('#9c8f86'), cRock2 = C('#77706f');
 const cG1 = C('#8cb765'), cG2 = C('#b0ca78'), cG3 = C('#6da05c'), cDirt = C('#c39a68');
 export const paths = []; // 踩出來的泥土小徑：{x,z,r}
-for (const g of REGIONS) for (const q of g.zones) if (q[3] && !['beach', 'crescent', 'spruce', 'atoll', 'ember', 'marsh'].includes(g.id)) paths.push({ x: g.x + q[0], z: g.z + q[1], r: q[2] * 0.82 });
+for (const g of REGIONS) for (const q of g.zones) if (q[3] && !['beach', 'crescent', 'spruce', 'atoll', 'ember', 'marsh', 'harbor', 'frost', 'canyon', 'fungi'].includes(g.id)) paths.push({ x: g.x + q[0], z: g.z + q[1], r: q[2] * 0.82 });
 const tmp = new THREE.Color();
 export function groundColor(x, z, h, sl, out) {
   if (h < -0.4) { out.copy(cSand).lerp(cWet, 0.8); return out.lerp(cDeep, smooth(-0.8, -6.5, h) * 0.75); }
   const n = fbm(x * 0.17 + 31, z * 0.17), n2 = noise2(x * 0.9, z * 0.9);
   out.copy(cG1).lerp(cG2, smooth(-0.35, 0.5, n)).lerp(cG3, smooth(0.15, 0.7, -n) * 0.8);
-  let sand = cSand, best = 1.35; for (const g of nearR || REGIONS) { if (!g.tint || g.up <= 0) continue; const d = hyp(x - g.x, z - g.z) / g.r; if (d > 1.35) continue; const T = (g.tc ||= [C(g.tint[0]), g.tint[2] && C(g.tint[2])]); out.lerp(tmp.copy(T[0]).multiplyScalar(1 + n * 0.22), g.tint[1] * smooth(1.1, 0.55, d + n2 * 0.08)); if (d < best) { best = d; if (T[1]) sand = T[1]; } }
+  let sand = cSand, best = 1.35, red = null; for (const g of nearR || REGIONS) { if (!g.tint || g.up <= 0) continue; const d = hyp(x - g.x, z - g.z) / g.r; if (d > 1.35) continue; const T = (g.tc ||= [C(g.tint[0]), g.tint[2] && C(g.tint[2]), g.rock?.map(C)]); out.lerp(tmp.copy(T[0]).multiplyScalar(1 + n * 0.22), g.tint[1] * smooth(1.1, 0.55, d + n2 * 0.08)); if (d < best) { best = d; if (T[1]) sand = T[1]; red = T[2]; } }
   if (h > 0.6) for (const p of nearP || paths) { const a = x - p.x, b = z - p.z, d = a * a + b * b < p.r * p.r * 2.56 ? Math.sqrt(a * a + b * b) : 99; if (d < 99) out.lerp(cDirt, smooth(p.r * 1.25, p.r * 0.5, d + n2 * 0.25) * 0.85); }
-  out.lerp(tmp.copy(cRock).lerp(cRock2, clamp(n2 * 0.5 + 0.5)), smooth(1.05, 1.6, sl) * smooth(0.8, 1.4, h));
+  out.lerp(tmp.copy(cRock).lerp(cRock2, clamp(n2 * 0.5 + 0.5)), red ? 0 : smooth(1.05, 1.6, sl) * smooth(0.8, 1.4, h));
+  if (red && h > 0.8) { const b = h * 2.1 + n * 0.8, k = b - Math.floor(b); out.lerp(tmp.copy(red[0]).lerp(red[1], smooth(0.35, 0.5, k) * smooth(1, 0.86, k) * 0.85), smooth(0.7, 1.2, sl)); } // 一層一層的紅色岩壁
   out.lerp(sand, smooth(1.02, 0.62, h + n2 * 0.09));
   out.lerp(cWet, smooth(0.16, -0.12, h) * 0.8);
   out.lerp(cDeep, smooth(-0.8, -6.5, h) * 0.75);
   return out;
 }
-const SNOW = REGIONS.find((g) => g.id === 'spruce');
-export const grassy = (x, z) => { const h = heightAt(x, z); if (h < 0.95) return 0; const s = slopeAt(x, z); let g = (hyp(x - SNOW.x, z - SNOW.z) < SNOW.r ? 0.3 : 1) * smooth(1.35, 0.8, s) * smooth(0.95, 1.15, h); for (const p of paths) { const a = x - p.x, b = z - p.z; if (a * a + b * b > p.r * p.r) continue; const d = Math.sqrt(a * a + b * b); if (d < p.r) g *= smooth(p.r * 0.5, p.r, d); } return g; };
+const SNOW = REGIONS.filter((g) => g.climate === 'winter'), BARE = REGIONS.find((g) => g.id === 'canyon');
+export const grassy = (x, z) => { const h = heightAt(x, z); if (h < 0.95) return 0; const s = slopeAt(x, z); let g = (SNOW.some((q) => hyp(x - q.x, z - q.z) < q.r) ? 0.3 : hyp(x - BARE.x, z - BARE.z) < BARE.r ? 0.14 : 1) * smooth(1.35, 0.8, s) * smooth(0.95, 1.15, h); for (const p of paths) { const a = x - p.x, b = z - p.z; if (a * a + b * b > p.r * p.r) continue; const d = Math.sqrt(a * a + b * b); if (d < p.r) g *= smooth(p.r * 0.5, p.r, d); } return g; };
 
 export class Terrain {
   constructor(scene) {
@@ -190,4 +203,4 @@ export class Terrain {
   }
 }
 /* 有自己氣候的地區：粉櫻一直是春天、楓谷一直是秋天、雲杉一直積雪 */
-export function syncZones() { ['spring', 'autumn', 'winter'].forEach((c, i) => { const g = REGIONS.find((r) => r.climate === c); U.uZone.value[i].set(g.x, g.z, g.r * 1.12, g.up); }); }
+export function syncZones() { ['bloom', 'maple', 'spruce', 'frost'].forEach((c, i) => { const g = REGIONS.find((r) => r.id === c); U.uZone.value[i].set(g.x, g.z, g.r * 1.12, g.up); }); }

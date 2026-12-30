@@ -2,6 +2,8 @@ import { bake } from './icons3d.js';
 import * as THREE from 'three';
 import { Engine } from './engine.js';
 import './lands1.js';
+import './lands2.js';
+import './folk2.js';
 import { Terrain, HALF, REGIONS, heightAt, paths, regionAt, soloHeight, slopeAt, addLand, zoned, syncZones, soloSlope } from './terrain.js';
 import { Sky, makeWater } from './sky.js';
 import { Grass, Flora } from './flora.js';
@@ -168,7 +170,7 @@ class World {
   seedShells() { this.shells.forEach((s) => this.scene.remove(s.m)); this.shells = []; const r = rng([...dayKey()].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)); this.shellG ||= (() => { const g = new THREE.SphereGeometry(0.17, 26, 12, 0, TAU, 0, Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + Math.sin(a * 13) * 0.07; p.setXYZ(i, p.getX(i) * k, p.getY(i) * 0.55, p.getZ(i) * k + 0.04); } g.computeVertexNormals(); return g; })(); const up = REGIONS.filter((q) => q.up > 0.9); for (let i = 0, n = 0; i < 9 && n < 900; n++) { const q = up[Math.floor(r() * up.length)], a = r() * TAU, d = q.r * (0.75 + r() * 0.4), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d, h = heightAt(x, z); if (h < 0.12 || h > 0.6) continue; const id = (st.guest ? st.guest.id : '') + 'shell' + i++; if (st.S.used[id] === dayKey()) continue; const m = new THREE.Mesh(this.shellG, new THREE.MeshPhysicalMaterial({ color: pick(['#ffd3c4', '#fff1dc', '#e7c6f0', '#bfe3f2'], r), roughness: 0.25, iridescence: 0.8, clearcoat: 1 })); m.position.set(x, h + 0.02, z); m.rotation.set(0.3, r() * 6, 0); m.castShadow = true; this.scene.add(m); this.shells.push({ id, m, x, z }); } }
   shakeTree(t) {
     const tk = st.S.used.treeD === dayKey() ? st.S.used.trees : (st.S.used.treeD = dayKey(), st.S.used.trees = []), id = Math.round(t.x) + ',' + Math.round(t.z), W1 = W.FROM[t.sp]; if (W1 && !tk.includes(id)) { tk.push(id); wait(1.3, () => this.gain(W1)); }
-    const p = this.player; p.a.play('work', 0.7); this.busy = 0.75; sfx('leaf'); U.uShake.value.set(t.x, t.y, t.z, 1); tween(0.9, (k) => { U.uShake.value.w = (1 - k) ** 1.5; }); const cols = { ginkgo: ['#ffe065', '#e0a51e'], star: ['#8fb0ff', '#b9e6ff'], oak: ['#8cc062', '#6fa950'], amber: ['#ffb14d', '#e07a3f'], pine: ['#5b9a6a', '#7fb884'], sakura: ['#ffc9da', '#ff9dc0', '#fff'], palm: ['#8cc062', '#b9d96f'] }[t.sp]; this.fx.leafFall(v(t.x, t.y + 2.3 * t.s, t.z), t.sp === 'sakura' ? 46 : 22, cols, 1.3); this.nature.shake(t);
+    const p = this.player; p.a.play('work', 0.7); this.busy = 0.75; sfx('leaf'); U.uShake.value.set(t.x, t.y, t.z, 1); tween(0.9, (k) => { U.uShake.value.w = (1 - k) ** 1.5; }); const cols = { ginkgo: ['#ffe065', '#e0a51e'], star: ['#8fb0ff', '#b9e6ff'], oak: ['#8cc062', '#6fa950'], amber: ['#ffb14d', '#e07a3f'], pine: ['#5b9a6a', '#7fb884'], sakura: ['#ffc9da', '#ff9dc0', '#fff'], palm: ['#8cc062', '#b9d96f'], birch: ['#e6d35a', '#b9cc58'], cactus: ['#f08fb0', '#ffd0dc'], glowcap: ['#8ff0e0', '#c8fff2'], redcap: ['#ffd9a0', '#fff1d8'] }[t.sp] || ['#8cc062', '#b9cc58']; this.fx.leafFall(v(t.x, t.y + 2.3 * t.s, t.z), t.sp === 'sakura' ? 46 : 22, cols, 1.3); this.nature.shake(t);
     this.did('shake', Math.round(t.x * 10) + ',' + Math.round(t.z * 10));
     if (t.fruit) { let any = false; t.fruit.forEach((f, i) => { if (!f.on) return; any = true; f.on = false; f.at = Date.now(); this.dropApple(f.w.clone(), i * 0.12); }); t.refresh(); if (!any) this.ui.bubble(p.a, '蘋果還沒長回來，晚點再來。', 2); }
   }
@@ -239,7 +241,7 @@ class World {
   }
   goTod(h, dur = 2) { this.todOff?.(); const a = this.sky.tod, d = ((h - a + 36) % 24) - 12; this.todT = true; this.todOff = tween(dur, (q) => { this.sky.tod = (a + d * q * q * (3 - 2 * q) + 24) % 24; }, () => { this.todT = false; this.todOff = null; }); }
   buyLand(slot, kind) { const r = st.buyLand(slot, kind); if (!r) { sfx('no'); return this.ui.toast('星光還不夠。完成任務，星星就會飛進瓶子。'); } this.ui.closeAll(); this.raise(r, '從海裡升起來了　可以在上面蓋東西囉'); }
-  treeMenu(t) { const S = st.S, own = Object.keys(st.TREES).filter((k) => st.owns(k) && k !== t.sp); sfx('ui'); this.ui.dialog({ name: BLUEPRINTS['tree_' + t.sp].name, text: own.length ? '要換成別種樹，還是把它移走？' : '要把它移走嗎？到「建造」的「種樹」可以解鎖更多種類。', options: [...own.map((k) => [`換成${BLUEPRINTS['tree_' + k].name}`, () => { const { x, z } = t; this.builder.cut([t]); this.builder.plant(k, x, z); }]), ['移走', () => { this.builder.cut([t]); this.ui.toast('樹移走了。原本長在島上的樹，可以到「建造」種回來。'); }], ['沒事', () => {}]] }); void S; }
+  treeMenu(t) { const S = st.S, own = Object.keys(st.TREES).filter((k) => st.owns(k) && k !== t.sp); sfx('ui'); this.ui.dialog({ name: BLUEPRINTS['tree_' + t.sp]?.name || '這棵樹', text: own.length ? '要換成別種樹，還是把它移走？' : '要把它移走嗎？到「建造」的「種樹」可以解鎖更多種類。', options: [...own.map((k) => [`換成${BLUEPRINTS['tree_' + k].name}`, () => { const { x, z } = t; this.builder.cut([t]); this.builder.plant(k, x, z); }]), ['移走', () => { this.builder.cut([t]); this.ui.toast('樹移走了。原本長在島上的樹，可以到「建造」種回來。'); }], ['沒事', () => {}]] }); void S; }
 
   /* ---------- 去別人的島 ---------- */
   travel(id) { if (!st.startTrip(id)) return this.ui.toast('這個瀏覽器不讓我記住目的地，沒辦法出發。'); this.ui.closeDialog(); this.ui.closeAll(); this.mode = 'cinema'; this.ui.fade(true); sfx('bell'); wait(0.7, () => location.reload()); }

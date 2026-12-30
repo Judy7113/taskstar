@@ -7,7 +7,7 @@ import { sfx } from './audio.js';
 import { U, tween, wait, pick, TAU } from './util.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-export const TREE_ACT = { oak: '搖蘋果樹', amber: '抖落紅葉', pine: '搖松樹', palm: '敲一顆椰子', ginkgo: '跟銀杏許願', sakura: '搖櫻花樹', star: '聽星星樹' };
+export const TREE_ACT = { oak: '搖蘋果樹', amber: '抖落紅葉', pine: '搖松樹', palm: '敲一顆椰子', ginkgo: '跟銀杏許願', sakura: '搖櫻花樹', star: '聽星星樹', cactus: '小心地敲一敲', glowcap: '拍一拍大蘑菇', redcap: '拍一拍大蘑菇' };
 /* 樹、石頭、蝴蝶：每一種都有自己的反應 */
 export class Nature {
   constructor(w) { this.w = w; this.toys = []; this.piles = []; this.halo = null; }

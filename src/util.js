@@ -33,7 +33,7 @@ float fbm2(vec2 p){ return vn(p)*.55+vn(p*2.03+3.1)*.28+vn(p*4.1+7.7)*.17; }
 `;
 
 /* 季節：x 春 y 秋 z 雪，換季時從腳邊一圈一圈擴散出去 */
-export const SEAS = /* glsl */`uniform vec3 uSeasA,uSeasB,uWave; uniform vec4 uZone[3]; float inZone(vec4 z,vec2 p){ return z.w*smoothstep(z.z,z.z-3.5,length(p-z.xy)+sin(p.x*.7)*.7+sin(p.y*.9)*.7); } vec3 seas(vec2 p){ return max(vec3(inZone(uZone[0],p),inZone(uZone[1],p),inZone(uZone[2],p)),mix(uSeasB,uSeasA,smoothstep(uWave.z-7.,uWave.z,length(p-uWave.xy)+sin(p.x*.9)*.6+sin(p.y*1.1)*.6))); }`;
+export const SEAS = /* glsl */`uniform vec3 uSeasA,uSeasB,uWave; uniform vec4 uZone[4]; float inZone(vec4 z,vec2 p){ return z.w*smoothstep(z.z,z.z-3.5,length(p-z.xy)+sin(p.x*.7)*.7+sin(p.y*.9)*.7); } vec3 seas(vec2 p){ return max(vec3(inZone(uZone[0],p),inZone(uZone[1],p),max(inZone(uZone[2],p),inZone(uZone[3],p))),mix(uSeasB,uSeasA,smoothstep(uWave.z-7.,uWave.z,length(p-uWave.xy)+sin(p.x*.9)*.6+sin(p.y*1.1)*.6))); }`;
 export const seasU = () => ({ uSeasA: U.uSeasA, uSeasB: U.uSeasB, uWave: U.uWave, uZone: U.uZone });
 /* 讓石頭、建築朝上的面積雪 */
 export function snowy(m, amt = 0.95) {
@@ -51,7 +51,7 @@ export const U = {
   uPush: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -99, 0, 1)) },
   uShake: { value: new THREE.Vector4(0, 0, 0, 0) }, // xz + 強度
   uEye: { value: new THREE.Vector3(0, -99, 0) },
-  uSeasA: { value: new THREE.Vector3() }, uSeasB: { value: new THREE.Vector3() }, uWave: { value: new THREE.Vector3(0, 0, 999) }, uAur: { value: 0 }, uZone: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 1, 0)) },
+  uSeasA: { value: new THREE.Vector3() }, uSeasB: { value: new THREE.Vector3() }, uWave: { value: new THREE.Vector3(0, 0, 999) }, uAur: { value: 0 }, uZone: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 1, 0)) },
   uSunDir: { value: new THREE.Vector3(0.4, 0.7, 0.3) }, uSunCol: { value: new THREE.Color(1, 1, 1) },
 };
 
