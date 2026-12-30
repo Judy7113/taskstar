@@ -7,16 +7,18 @@ import { N8AOPass } from 'n8ao';
 import { clamp, damp } from './util.js';
 
 const Grade = {
-  uniforms: { tDiffuse: { value: null }, uExp: { value: 1.05 }, uVig: { value: 0.2 }, uSat: { value: 1.0 }, uFade: { value: 0 }, uFadeCol: { value: new THREE.Color('#1b2548') }, uRes: { value: new THREE.Vector2(1, 1) } },
+  uniforms: { tDiffuse: { value: null }, uExp: { value: 1.05 }, uVig: { value: 0.2 }, uSat: { value: 1.0 }, uFade: { value: 0 }, uFadeCol: { value: new THREE.Color('#1b2548') }, uRes: { value: new THREE.Vector2(1, 1) }, uRay: { value: 0 }, uRayX: { value: 0.5 }, uRayC: { value: new THREE.Color('#fff0d2') }, uTime: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uExp,uVig,uSat,uFade; uniform vec3 uFadeCol; uniform vec2 uRes;
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uExp,uVig,uSat,uFade,uRay,uRayX,uTime; uniform vec3 uFadeCol,uRayC; uniform vec2 uRes;
   float lu(vec3 c){ float l=dot(c,vec3(.3,.59,.11)); return l/(1.+l); }
   vec3 tx(vec2 p){ return texture2D(tDiffuse,p).rgb; }
   /* 調色和去鋸齒合成一道，內建顯示卡少跑一整個畫面 */
   vec3 aa(vec2 v){ vec3 m=tx(v); float M=lu(m),a=lu(tx(v+vec2(-.5,-.5)*uRes)),b=lu(tx(v+vec2(.5,-.5)*uRes)),c=lu(tx(v+vec2(-.5,.5)*uRes)),d=lu(tx(v+vec2(.5,.5)*uRes)); float lo=min(M,min(min(a,b),min(c,d))),hi=max(M,max(max(a,b),max(c,d))); if(hi-lo<max(.02,hi*.09)) return m;
     vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d)); float r=max((a+b+c+d)*.03,.008); g=clamp(g/(min(abs(g.x),abs(g.y))+r),-6.,6.)*uRes; vec3 A=.5*(tx(v-g/6.)+tx(v+g/6.)),B=A*.5+.25*(tx(v-g*.5)+tx(v+g*.5)); float q=lu(B); return q<lo||q>hi?A:B; }
   vec3 neutral(vec3 c){ const float s=.8-.04,d=.15; float x=min(c.r,min(c.g,c.b)); float o=x<.08?x-6.25*x*x:.04; c-=o; float p=max(c.r,max(c.g,c.b)); if(p<s) return c; float dd=1.-s; float np=1.-dd*dd/(p+dd-s); c*=np/p; float g=1.-1./(d*(p-np)+1.); return mix(c,vec3(np),g); }
-  void main(){ vec3 c=aa(vUv)*uExp; if(!(c.r+c.g+c.b<1e5)) c=vec3(.6,.75,.85); c=neutral(c); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat); c=mix(c,c*c*(3.-2.*c),.16);
+  void main(){ vec3 c=aa(vUv)*uExp; if(!(c.r+c.g+c.b<1e5)) c=vec3(.6,.75,.85);
+    if(uRay>.01){ vec2 o=vUv-vec2(uRayX,1.28); float as=uRes.y/uRes.x; o.x*=as; float an=atan(o.x,-o.y), rl=length(o); float b=.5+.5*sin(an*17.+uTime*.11)*sin(an*7.3-uTime*.07+1.7); b=smoothstep(.42,.95,b)+.55*smoothstep(.55,1.,.5+.5*sin(an*41.-uTime*.16+sin(an*9.)*2.)); float f=smoothstep(1.45,.25,rl); c+=uRayC*uRay*(b*f*.55+f*f*.28); }
+    c=neutral(c); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat); c=mix(c,c*c*(3.-2.*c),.16);
     c+=vec3(.012,.008,.02)*(1.-l); vec2 q=vUv-.5; c*=1.-uVig*smoothstep(.25,.95,length(q)*1.25); c=mix(c,uFadeCol,uFade);
     c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c)); c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5)-.5)/255.; gl_FragColor=vec4(c,1.); }`,
 };

@@ -18,7 +18,7 @@
 <div id="boot" role="progressbar" aria-label="載入中" aria-valuemin="0" aria-valuemax="100"><div class="st"></div>
 <div class="globe"><div class="halo"></div><div class="arc"></div><div class="duo"><div class="walk"></div><div class="party"></div></div><img class="spin" src="img/planet.webp" alt=""><div class="shade"></div></div>
 <p>在星球上散步，等小島準備好</p></div>
-<script>document.querySelector('.arc').innerHTML=Array.from({length:13},function(_,i){return '<i style="--a:'+(i*12.5-75)+'deg;--n:'+i+'"><b></b><b class="on"></b></i>'}).join('')</script>
+<script>document.querySelector('.arc').innerHTML=Array.from({length:13},function(_,i){return '<i style="--a:'+(i*12.5-75)+'deg;--n:'+i+';--c:'+(i%5)*25+'%"><b></b><b class="on"></b></i>'}).join('')</script>
 <script src="config.js"></script>
 <script src="game.js"></script>
 </body>
