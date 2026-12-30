@@ -296,3 +296,21 @@ body:has(.snap) :is(.hintc,.did,.toast,.pad,.up,.updn){visibility:hidden}body:ha
 /* 註冊與上島 */
 .gate.card{background:#ffffffd6;box-shadow:0 0 0 1px #ffffff99,0 14px 44px #14264a2e;border-radius:28px;padding:16px 20px 15px}.gate .tabs{background:#2c2a4a0f}.gate .reg input{border:0;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1.5px #dedcec}.gate .reg span{color:#55527a;margin-left:14px;font-size:.92rem}.title .btn.big{background:linear-gradient(100deg,#ffd76a,#ffb0a8 55%,#d5b4ff);color:#4a2c50}.gate .tip{color:#55527a!important;text-align:center}
 .btn:not(.soft,.danger,.big,.upall){background:#ffd9ce;color:#9c2f16}.btn:not(.soft,.danger,.big,.upall):hover{background:#ffc9b8}.add .big .btn.btn{background:#ffc83d;color:var(--ink)}.addgo.addgo.addgo.addgo.addgo,.none .btn.btn.btn.btn.btn{background:linear-gradient(100deg,#ffd76a,#ffb0a8 55%,#d5b4ff);color:#4a2c50}.sheet.tasks .prog i{background:#ecebf5}.sheet.tasks .prog u{background:linear-gradient(90deg,#ffd76a,#ffb0a8)}
+/* 提示：像 Apple 那種透明毛玻璃 */
+.glass.glass{background:#ffffff94;color:#23253a;-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);box-shadow:inset 0 0 0 1px #ffffff8c,0 8px 30px #14264a26}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass.glass{background:#ffffffe6}}
+.coach.coach{background:none}.coach .spot{box-shadow:0 0 0 2px #fff,0 0 18px 3px #ffffffb3}
+.coach section.glass{width:min(270px,calc(100vw - 24px));padding:14px 16px 11px;border-radius:22px;animation:glin .28s cubic-bezier(.2,.9,.3,1)}
+.coach.mid section.glass{width:min(300px,calc(100vw - 24px))}
+@keyframes glin{from{opacity:0;scale:.96}}
+.coach .glass h3{display:block;color:#1d1f33;font-size:1.1rem}.coach .glass p{margin:3px 0 10px;color:#33364d;line-height:1.5}
+.coach .glass .cb{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.coach .glass :is(.btn,.skip){min-height:40px;min-width:44px;padding:0 6px;border:0;background:none;box-shadow:none;font-size:1rem}.coach .glass .btn{color:#0a5fd0}.coach .glass .skip{color:#4a4d66}.coach .glass :is(.btn,.skip):hover{background:#ffffff80;border-radius:12px}
+.dots{display:flex;gap:4px}.dots i{width:5px;height:5px;border-radius:9px;background:#23253a40;transition:width .2s}.dots .on{width:13px;background:#23253ab3}
+.coach:not(.mid) .glass:not(.na):after{content:"";position:absolute;left:var(--ax);top:-8px;translate:-50% 0;width:20px;height:8px;background:#ffffffa6;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.coach:not(.mid) .glass.up:not(.na):after{top:auto;bottom:-8px;rotate:180deg}
+.hintc.glass b{background:#ffffff8c;color:#4a4d66}.glass.hintc button,.glass.tipc button{background:#ffffff80;color:#0a5fd0}.tipc.glass{background:#f1f3f9b3;box-shadow:none}
+.toast{background:#ffffffa6;color:#23253a;-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);box-shadow:inset 0 0 0 1px #ffffff8c,0 8px 30px #14264a26}
+@media(prefers-reduced-motion:reduce){.coach section.glass{animation:none}}
+.glass p,.toast{text-wrap:balance}
+.coach.inm .spot{box-shadow:0 0 0 3px #ffb81f,0 0 14px 2px #ffd76a}

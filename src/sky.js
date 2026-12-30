@@ -4,12 +4,12 @@ import { HALF, N1 } from './terrain.js';
 
 const K = [ // 時, 天頂, 地平線, 主光色, 主光強度, 天空補光, 地面補光, 補光強度, 半空中
   [0, '#0a1740', '#3f63a3', '#c6d5ff', 2.5, '#7f92dc', '#34457a', 1.02, '#1d3a78'],
-  [5, '#1b2c63', '#8a7fb8', '#a9b7ff', 0.5, '#6a7bc4', '#3c4a68', 1.0, '#4a4f94'],
-  [6.4, '#6f9fe0', '#ffd3b0', '#ffb27a', 1.7, '#cfc4ee', '#8a7a63', 1.15, '#f3b3cf'],
-  [8.5, '#3f97ea', '#ffe6ec', '#fff0d2', 2.6, '#cddcff', '#98a57c', 1.5, '#a9cdf8'],
-  [15, '#3f93e6', '#ffe9ea', '#fff0d2', 2.65, '#cddcff', '#98a57c', 1.5, '#a8cbf7'],
-  [17.2, '#5f86dc', '#ffd58c', '#ffc680', 3.0, '#e2cdf2', '#b0977c', 1.55, '#ffb3a4'],
-  [18.5, '#4f55ac', '#ffb067', '#ff9760', 2.1, '#c9a0e2', '#7d6070', 1.25, '#ee83a0'],
+  [5, '#1b2c5c', '#8c86a8', '#a9b7ff', 0.5, '#6a7bb8', '#3c4a62', 1.0, '#4d5785'],
+  [6.4, '#6a97cc', '#f6d3b0', '#ffbd8a', 1.7, '#c6c8dc', '#8a7c66', 1.15, '#cfc3c6'],
+  [8.5, '#3d85cf', '#dfeaf0', '#fff1da', 2.6, '#c8daf2', '#94a07c', 1.5, '#97c3e8'],
+  [15, '#3a80ca', '#e2ebee', '#fff1da', 2.65, '#c8daf2', '#94a07c', 1.5, '#97c1e5'],
+  [17.2, '#5a86c0', '#f8d6a0', '#ffcb8c', 2.9, '#cfd0dc', '#a5937a', 1.5, '#e3c3b0'],
+  [18.5, '#435a90', '#f3a765', '#ff9f63', 2.0, '#a9a2be', '#74625f', 1.25, '#cd8c80'],
   [20, '#17265c', '#5468ac', '#a9bdff', 1.0, '#8492d8', '#3f4e84', 1.15, '#33458c'],
   [24, '#0a1740', '#3f63a3', '#c6d5ff', 2.5, '#7f92dc', '#34457a', 1.02, '#1d3a78'],
 ].map((k) => k.map((v) => (typeof v === 'string' ? new THREE.Color(v) : v)));
@@ -45,7 +45,7 @@ export class Sky {
           float cov=mix(.485+max(aur,met)*uNight*.3,.2,rain); float a=smoothstep(cov,cov+.24,n)*smoothstep(.015,.2,d.y);
           vec3 lit=mix(hor*1.04+.10*(1.-uNight),vec3(1.)*(1.-.72*uNight)+sunCol*.1,.62); lit+=vec3(.80,.86,1.)*pow(max(dot(d,moon),0.),14.)*.55*uNight; lit=mix(lit,vec3(.50,.55,.62)*(1.-.7*uNight),rain*.85);
           float th=clamp((n-cov)*2.6,0.,1.), sh=clamp((n-n2)*3.2+.30+th*.35,0.,1.);
-          vec3 dl=mix(vec3(1.03,1.01,.99)+sunCol*.10,mix(mid,vec3(.80,.74,.94),.5)*1.02,sh); dl=mix(dl,hor*1.08,.30*smoothstep(.45,.05,d.y)); dl+=sunCol*pow(sd,6.)*.45*(1.-sh);
+          vec3 dl=mix(vec3(1.03,1.01,.99)+sunCol*.10,mix(mid,vec3(.74,.78,.86),.55),sh); dl=mix(dl,hor*1.08,.30*smoothstep(.45,.05,d.y)); dl+=sunCol*pow(sd,6.)*.45*(1.-sh);
           lit*=1.-clamp((n2-n)*-1.2+.08,-.1,.32); lit=mix(dl,lit,max(uNight,rain)); c=mix(c,lit,a*mix(.94,.88,uNight)); }
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
@@ -111,7 +111,7 @@ export function makeWater(scene, terrain, sky) {
       vec3 shallow=vec3(.42,.86,.80), mid=vec3(.10,.60,.68), deep=vec3(.035,.33,.52);
       vec3 col=mix(shallow,mid,smoothstep(.1,1.3,dep)); col=mix(col,deep,smoothstep(1.,3.1,dep));
       float day=mix(1.,.25,uNight); col*=day*mix(1.,.62,rain)*(.72+.28*max(sunDir.y,0.)+.12*a);
-      float dusk=smoothstep(.62,.27,sunDir.y)*(1.-uNight); col=mix(col,mix(col*vec3(1.,.62,.80),mid*.55+hor*.12,.42),dusk*.9);
+      float dusk=smoothstep(.62,.27,sunDir.y)*(1.-uNight); col=mix(col,vec3(dot(col,vec3(.3,.6,.1)))*vec3(.98,1.,1.06),.14*(1.-uNight)); float lm=dot(col,vec3(.3,.6,.1)); col=mix(col,vec3(lm)*vec3(.80,.78,.86)+mid*.10,dusk*.72);
       float fr=pow(1.-max(dot(N,V),0.),4.)*.85+.04; vec3 R=reflect(-V,N); float ry=clamp(R.y,0.,1.); vec3 sk=mix(mix(hor,mid,smoothstep(0.,.17,ry)),top,smoothstep(.10,.66,ry));
       col=mix(col,sk,fr);
       col+=mix(vec3(.05,.55,.34),vec3(.3,.15,.6),vn(p*.06+uTime*.05))*uAur*uNight*(1.-rain)*fr*(.35+.65*vn(vec2(p.x*.35+a*2.,p.y*.05)));
