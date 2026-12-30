@@ -68,6 +68,7 @@ export async function poll() {
   if (st.guest?.uid && !L.some((f) => f.uid === st.guest.uid)) L.push(st.guest); S.friends = [...S.friends.filter((f) => !f.uid), ...L]; if (was !== JSON.stringify([asks.length, S.friends.map((f) => [f.id, f.at])])) bus.emit('friends'); if (meta.rev && h.rev > meta.rev && !busy && !conflict) { const c = await rpc('save_get'); if (c && c.rev > meta.rev && good(c.data)) { conflict = c; bus.emit('cloud'); } } return h.events.length;
 }
 export const mail = () => rpc('take_events');
+export const letter = (l) => rpc('letter_add', { p_mood: l.mood, p_kind: l.kind, p_isle: l.isle || '', p_body: l.body || '', p_meta: l.meta || {} });
 export const add = (c) => rpc('friend_add', { p_code: c });
 export const answer = (id, ok) => rpc('friend_answer', { p_id: id, p_ok: ok });
 export const unfriend = (id) => rpc('friend_remove', { p_id: id });

@@ -110,9 +110,21 @@ declare u uuid := app.me(); r jsonb; begin
   select coalesce(jsonb_agg(jsonb_build_object('from', t.from_id, 'name', p.name, 'kind', t.kind, 'body', t.body) order by t.id), '[]') into r from t left join app.profiles p on p.id = t.from_id; return r; end $$;
 create or replace function public.delete_me() returns void language sql security definer set search_path = '' as $$ delete from auth.users where id = app.me() $$;
 
+-- 瓶中信：信裡不記是誰寫的；每人每天的封數另外數。到 Table Editor 選 app，看 letters
+create table if not exists app.letters (id bigint generated always as identity primary key, mood int not null check (mood between 1 and 5), kind text not null check (kind in ('like', 'stuck', 'wish')), isle text not null default '', body text not null default '', meta jsonb not null default '{}', at timestamptz not null default now());
+create table if not exists app.letter_count (user_id uuid not null references auth.users(id) on delete cascade, day date not null, n int not null default 1, primary key (user_id, day));
+alter table app.letters enable row level security;
+alter table app.letter_count enable row level security;
+create or replace function public.letter_add(p_mood int, p_kind text, p_isle text, p_body text, p_meta jsonb) returns void language plpgsql security definer set search_path = '' as $$
+declare u uuid := app.me(); c int; begin
+  if p_mood is null or p_mood not between 1 and 5 or p_kind is null or p_kind not in ('like', 'stuck', 'wish') or octet_length(coalesce(p_meta, '{}')::text) > 500 then raise exception 'bad letter'; end if;
+  insert into app.letter_count as q (user_id, day) values (u, current_date) on conflict (user_id, day) do update set n = q.n + 1 returning n into c;
+  if c > 20 then raise exception 'too many'; end if;
+  insert into app.letters (mood, kind, isle, body, meta) values (p_mood, p_kind, left(coalesce(p_isle, ''), 20), left(coalesce(p_body, ''), 500), coalesce(p_meta, '{}')); end $$;
+
 -- 只有登入的人能呼叫
 do $$ declare f text; begin
-  foreach f in array array['sync_me(text,int,text,jsonb,jsonb)', 'save_get()', 'save_put(jsonb,int)', 'friend_add(text)', 'friend_answer(uuid,boolean)', 'friend_remove(uuid)', 'home()', 'post_add(text,text,text,text,text,boolean)', 'post_del(text)', 'posts_of(uuid)', 'send(uuid,text,text)', 'take_events()', 'delete_me()'] loop
+  foreach f in array array['sync_me(text,int,text,jsonb,jsonb)', 'save_get()', 'save_put(jsonb,int)', 'friend_add(text)', 'friend_answer(uuid,boolean)', 'friend_remove(uuid)', 'home()', 'post_add(text,text,text,text,text,boolean)', 'post_del(text)', 'posts_of(uuid)', 'send(uuid,text,text)', 'take_events()', 'letter_add(int,text,text,text,jsonb)', 'delete_me()'] loop
     execute format('revoke execute on function public.%s from public, anon', f); execute format('grant execute on function public.%s to authenticated', f); end loop; end $$;
 revoke execute on all functions in schema app from public, anon;
 grant usage on schema app to authenticated;
